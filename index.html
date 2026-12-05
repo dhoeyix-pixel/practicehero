@@ -1,661 +1,303 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Practice Hero — Neon Noir Motion Reference (Balanced)</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Practice Hero: YouTube Music Looper &amp; Speed Trainer</title>
+<meta name="description" content="Practice Hero is a free Chrome extension that turns any YouTube video into a practice room: A/B loops, speed from 25% to 400% without changing the key, HD Slow, transpose, a metronome and the Speed Ladder.">
+<meta name="theme-color" content="#050B16">
+<link rel="icon" href="img/favicon.png" type="image/png">
+<link rel="canonical" href="https://dhoeyix-pixel.github.io/practicehero/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Practice Hero: YouTube Music Looper & Speed Trainer">
+<meta property="og:description" content="Loop the hard part, slow it down without changing the key, and let the Speed Ladder climb you back to full speed. Free Chrome extension for musicians.">
+<meta property="og:url" content="https://dhoeyix-pixel.github.io/practicehero/">
+<meta property="og:image" content="https://dhoeyix-pixel.github.io/practicehero/img/og-card.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<style>
-/* =========================================================================
-   PRACTICE HERO — "NEON NOIR" MOTION SYSTEM  ·  energy level: BALANCED
-   -------------------------------------------------------------------------
-   This is a framework-agnostic reference. All motion is locked to the
-   "Balanced" tuning the user approved. Port these tokens, keyframes, the
-   reveal observer, and the per-section markup hooks into the live site.
-   The Speed Ladder widget is a SEALED black box — see the big comment in
-   the hero section. Animate only its FRAME, never its internals.
-   ========================================================================= */
-
-/* ---- BRAND TOKENS -------------------------------------------------------- */
-:root{
-  --bg:#05101E;          /* deep navy page background        */
-  --panel:#0A1628;       /* panel surface                    */
-  --card:#0D1E35;        /* card surface                     */
-  --orange:#FF6A00;      /* accent orange                    */
-  --blue:#1E90FF;        /* accent cyan/blue                 */
-  --green:#00c896;       /* success green                    */
-  --text:#FFFFFF;        /* primary text                     */
-  --text-2:#9FBDD8;      /* secondary text                   */
-  --text-3:#5d7793;      /* muted / mono captions            */
-
-  /* ---- BALANCED MOTION TUNING (the approved level) ---- */
-  --reveal-dist:26px;          /* fade-and-rise travel              */
-  --reveal-dur:640ms;          /* reveal transition duration        */
-  --reveal-stagger:110ms;      /* delay step between staggered items*/
-  --reveal-ease:cubic-bezier(.2,.7,.2,1);
-  --glow-a:.55;                /* hover-glow alpha                  */
-  --drift-amp:16px;            /* background texture drift amplitude*/
-  --drift-dur:26s;
-  --parallax:0.08;             /* bg parallax factor (JS)           */
-  --sweep-dur:820ms;           /* scanline sweep on section reveal  */
-
-  /* CTA breathing pulse */
-  --pulse-min:14px; --pulse-max:40px;
-  --pulse-a-min:.30; --pulse-a-max:.62;
-  --pulse-scale:1.012; --pulse-dur:3.8s;
-
-  /* Speed Ladder frame glow (frame only — NOT the widget) */
-  --frame-min:10px; --frame-max:32px;
-  --frame-a-min:.18; --frame-a-max:.44; --frame-dur:4.6s;
-}
-
-*{ box-sizing:border-box; }
-html,body{ margin:0; padding:0; background:var(--bg); }
-body{ font-family:'Rajdhani',sans-serif; color:var(--text); -webkit-font-smoothing:antialiased; overflow-x:hidden; }
-a{ text-decoration:none; color:inherit; }
-::selection{ background:rgba(255,106,0,.32); color:#fff; }
-
-/* ---- REVEAL: staggered fade-and-rise as sections enter the viewport ----- */
-/* JS adds .is-visible when the element scrolls into view (see bottom).      */
-.reveal{ opacity:0; transform:translateY(var(--reveal-dist)); will-change:opacity,transform;
-         transition:opacity var(--reveal-dur) var(--reveal-ease), transform var(--reveal-dur) var(--reveal-ease); }
-.reveal.is-visible{ opacity:1; transform:none; }
-
-/* ---- KEYFRAMES ----------------------------------------------------------- */
-@keyframes breathe{        /* slow breathing pulse on the primary Install CTA */
-  0%,100%{ box-shadow:0 0 var(--pulse-min) rgba(255,106,0,var(--pulse-a-min)); transform:scale(1); }
-  50%    { box-shadow:0 0 var(--pulse-max) rgba(255,106,0,var(--pulse-a-max)); transform:scale(var(--pulse-scale)); }
-}
-@keyframes drift{          /* subtle parallax/drift on background texture */
-  0%,100%{ transform:translate3d(calc(var(--drift-amp)*-1), calc(var(--drift-amp)*-.4),0); }
-  50%    { transform:translate3d(var(--drift-amp), calc(var(--drift-amp)*.55),0); }
-}
-@keyframes frameGlow{      /* lit, breathing edge on the Speed Ladder FRAME */
-  0%,100%{ box-shadow:0 0 var(--frame-min) rgba(30,144,255,var(--frame-a-min)), inset 0 0 0 1px rgba(30,144,255,.16); }
-  50%    { box-shadow:0 0 var(--frame-max) rgba(30,144,255,var(--frame-a-max)), inset 0 0 0 1px rgba(30,144,255,.32); }
-}
-@keyframes sweep{          /* one-shot scanline sweep when a section reveals */
-  0%  { background-position:0 -14%; opacity:.9; }
-  100%{ background-position:0 134%; opacity:0; }
-}
-
-/* ---- LAYOUT PRIMITIVES --------------------------------------------------- */
-.wrap{ max-width:1200px; margin:0 auto; padding:0 32px; }
-.eyebrow{ font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:.14em; text-transform:uppercase; }
-.h2{ font-family:'Orbitron',sans-serif; font-weight:700; font-size:38px; line-height:1.1; margin:0 0 16px; }
-
-/* fixed background texture (drifts + parallax via JS) */
-.bg-layer{ position:fixed; inset:-12%; z-index:0; pointer-events:none; will-change:transform; }
-.bg-layer > div{ position:absolute; inset:0; animation:drift var(--drift-dur) ease-in-out infinite;
-  background:radial-gradient(42% 40% at 16% 10%, rgba(255,106,0,.10), transparent 62%),
-            radial-gradient(48% 46% at 84% 82%, rgba(30,144,255,.13), transparent 62%); }
-
-/* signature scanline overlay — keep this */
-.scanlines{ position:fixed; inset:0; z-index:9; pointer-events:none; mix-blend-mode:overlay; opacity:.55;
-  background:repeating-linear-gradient(to bottom, rgba(255,255,255,.025) 0 1px, transparent 1px 3px); }
-
-/* per-section one-shot sweep band */
-.sweep{ position:absolute; inset:0; pointer-events:none; opacity:0; z-index:3;
-  background:linear-gradient(to bottom, transparent 44%, rgba(30,144,255,.32) 50%, transparent 56%);
-  background-size:100% 220%; background-repeat:no-repeat; }
-.sweep.run{ opacity:1; animation:sweep var(--sweep-dur) ease-out forwards; }
-
-/* ---- NAV ----------------------------------------------------------------- */
-nav{ position:sticky; top:0; z-index:20; display:flex; align-items:center; justify-content:space-between;
-  padding:16px 32px; background:rgba(5,16,30,.78); backdrop-filter:blur(12px); border-bottom:1px solid rgba(30,144,255,.12); }
-.brand{ display:flex; align-items:center; gap:12px; }
-.brand img{ width:36px; height:36px; display:block; filter:drop-shadow(0 0 9px rgba(30,144,255,.5)); transition:filter .3s; }
-.brand:hover img{ filter:drop-shadow(0 0 14px rgba(255,106,0,.65)); }
-.wordmark{ font-family:'Rajdhani',sans-serif; font-weight:700; text-transform:uppercase; letter-spacing:3px; font-size:20px; white-space:nowrap; }
-.wordmark .p{ color:var(--orange); text-shadow:0 0 10px rgba(255,106,0,.55), 0 0 22px rgba(255,106,0,.2); }
-.wordmark .h{ color:var(--blue);   text-shadow:0 0 10px rgba(30,144,255,.65), 0 0 22px rgba(30,144,255,.25); }
-.navlinks{ display:flex; align-items:center; gap:26px; }
-.navlinks a{ font-weight:600; font-size:15px; letter-spacing:.04em; color:var(--text-2); transition:color .25s, text-shadow .25s; }
-.navlinks a:hover{ color:#fff; text-shadow:0 0 10px rgba(30,144,255,.7); }
-.nav-cta{ font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:.06em; color:#fff !important; padding:9px 16px;
-  border:1px solid rgba(255,106,0,.55); border-radius:7px; background:rgba(255,106,0,.08); transition:all .25s; }
-.nav-cta:hover{ background:rgba(255,106,0,.2); box-shadow:0 0 22px rgba(255,106,0,.55); border-color:var(--orange); }
-
-/* hamburger toggle — hidden on desktop, shown only on small screens */
-.nav-toggle{ display:none; flex-direction:column; justify-content:center; gap:5px; width:44px; height:44px;
-  background:rgba(30,144,255,.08); border:1px solid rgba(30,144,255,.3); border-radius:7px; cursor:pointer; padding:0; }
-.nav-toggle span{ display:block; width:18px; height:2px; margin:0 auto; background:var(--text); transition:transform .25s, opacity .25s; }
-.nav-toggle[aria-expanded="true"] span:nth-child(1){ transform:translateY(7px) rotate(45deg); }
-.nav-toggle[aria-expanded="true"] span:nth-child(2){ opacity:0; }
-.nav-toggle[aria-expanded="true"] span:nth-child(3){ transform:translateY(-7px) rotate(-45deg); }
-
-/* ---- HERO ---------------------------------------------------------------- */
-.hero{ position:relative; padding:84px 32px 96px; display:grid; grid-template-columns:1.05fr .95fr; gap:56px; align-items:center; max-width:1200px; margin:0 auto; }
-.hero-pill{ display:inline-flex; align-items:center; gap:9px; font-family:'JetBrains Mono',monospace; font-size:11px;
-  letter-spacing:.14em; color:var(--text-2); text-transform:uppercase; padding:7px 13px; border:1px solid rgba(30,144,255,.25); border-radius:30px; margin-bottom:24px; }
-.dot{ width:6px; height:6px; border-radius:50%; background:var(--blue); box-shadow:0 0 8px rgba(30,144,255,.9); }
-.hero h1{ font-family:'Orbitron',sans-serif; font-weight:900; font-size:58px; line-height:1.04; letter-spacing:.01em; margin:0 0 22px; }
-.hero h1 .accent{ color:var(--orange); text-shadow:0 0 28px rgba(255,106,0,.55); }
-.hero p.lead{ font-weight:500; font-size:20px; line-height:1.5; color:var(--text-2); margin:0 0 32px; max-width:520px; }
-.hero p.lead strong{ color:#fff; }
-.cta-row{ display:flex; gap:16px; flex-wrap:wrap; margin-bottom:22px; }
-.btn-primary{ font-family:'Orbitron',sans-serif; font-weight:700; font-size:15px; letter-spacing:.04em; color:#fff; padding:16px 28px;
-  border-radius:9px; background:linear-gradient(135deg,var(--orange),#ff8a33);
-  animation:breathe var(--pulse-dur) ease-in-out infinite;            /* breathing pulse */
-  transition:filter .25s, transform .2s; }
-.btn-primary:hover{ transform:translateY(-2px) scale(1.03); filter:brightness(1.12) saturate(1.08); }
-.btn-secondary{ font-family:'Orbitron',sans-serif; font-weight:500; font-size:15px; letter-spacing:.04em; color:var(--text-2);
-  padding:16px 26px; border-radius:9px; border:1px solid rgba(30,144,255,.35); background:rgba(30,144,255,.05); transition:all .25s; }
-.btn-secondary:hover{ color:#fff; border-color:var(--blue); box-shadow:0 0 24px rgba(30,144,255,.45); }
-.trust{ font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:.05em; color:var(--text-3); margin:0; }
-
-/* ---- SPEED LADDER FRAME (animate this) ---------------------------------- */
-.ladder-frame{ position:relative; border-radius:16px; padding:26px 24px 22px; background:var(--panel);
-  border:1px solid rgba(30,144,255,.22); border-left:3px solid var(--orange);
-  animation:frameGlow var(--frame-dur) ease-in-out infinite; }   /* lit, breathing edge */
-.ladder-caption{ font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.04em; color:var(--text-3); text-align:center; margin:14px 0 0; }
-
-/* ---- FEATURE / STEP CARDS ----------------------------------------------- */
-.grid-3{ display:grid; grid-template-columns:repeat(3,1fr); gap:18px; }
-.card{ position:relative; background:var(--card); border:1px solid rgba(30,144,255,.1); border-left:3px solid var(--orange);
-  border-radius:12px; padding:24px 22px 26px; transition:transform .3s, box-shadow .3s, border-color .3s; }
-.card:hover{ transform:translateY(-5px); box-shadow:0 18px 44px rgba(0,0,0,.45), 0 0 28px rgba(30,144,255,var(--glow-a)); border-color:rgba(30,144,255,.3); }
-.tier{ display:inline-block; font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.1em; text-transform:uppercase;
-  color:var(--text-2); border:1px solid rgba(159,189,216,.25); border-radius:20px; padding:4px 10px; margin-bottom:16px; }
-.card h3{ font-family:'Orbitron',sans-serif; font-weight:700; font-size:19px; letter-spacing:.02em; margin:0 0 12px; }
-.card p{ font-weight:500; font-size:15.5px; line-height:1.5; color:var(--text-2); margin:0; }
-
-/* ---- PRICING ------------------------------------------------------------- */
-.plan{ position:relative; background:var(--panel); border:1px solid rgba(30,144,255,.14); border-radius:14px; padding:30px 26px 28px;
-  transition:transform .3s, box-shadow .3s, border-color .3s; }
-.plan:hover{ transform:translateY(-5px); box-shadow:0 20px 50px rgba(0,0,0,.5), 0 0 30px rgba(30,144,255,var(--glow-a)); border-color:rgba(30,144,255,.3); }
-.plan.best::before{ content:""; position:absolute; inset:0; border-radius:14px; border:1.5px solid rgba(255,106,0,.55);
-  box-shadow:0 0 28px rgba(255,106,0,.28), inset 0 0 24px rgba(255,106,0,.06); pointer-events:none; }
-.plan .badge{ position:absolute; top:-11px; left:50%; transform:translateX(-50%); font-family:'JetBrains Mono',monospace; font-size:10px;
-  letter-spacing:.14em; color:var(--bg); background:var(--orange); box-shadow:0 0 18px rgba(255,106,0,.6); border-radius:20px; padding:4px 12px; }
-.plan .pname{ font-family:'Orbitron',sans-serif; font-weight:700; font-size:15px; letter-spacing:.08em; color:var(--text-2); text-transform:uppercase; margin-bottom:14px; }
-.plan .price{ font-family:'Orbitron',sans-serif; font-weight:900; font-size:42px; }
-.plan .unit{ font-weight:500; font-size:14px; color:var(--text-2); margin:6px 0 22px; }
-.plan ul{ list-style:none; margin:0 0 24px; padding:0; display:flex; flex-direction:column; gap:11px; }
-.plan li{ display:flex; align-items:center; gap:10px; font-weight:500; font-size:15px; color:#cfe0f0; }
-.plan li::before{ content:"\25B8"; color:var(--green); font-family:'JetBrains Mono',monospace; font-size:13px; }
-/* SATISFYING UPGRADE-BUTTON MICRO-INTERACTION (fill on hover, flare on press) */
-.plan-cta{ display:block; text-align:center; font-family:'Orbitron',sans-serif; font-weight:700; font-size:13px; letter-spacing:.06em;
-  color:#fff; padding:13px; border-radius:8px; border:1px solid rgba(255,106,0,.55); background:rgba(255,106,0,.1); cursor:pointer; transition:all .22s; }
-.plan-cta:hover{ background:linear-gradient(135deg,var(--orange),#ff8a33); box-shadow:0 0 26px rgba(255,106,0,.6); border-color:var(--orange); transform:translateY(-1px); }
-.plan-cta:active{ transform:scale(.97); filter:brightness(1.25); box-shadow:0 0 40px rgba(255,106,0,.85); }
-.plan .note{ font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.04em; color:var(--text-3); text-align:center; margin:14px 0 0; }
-
-/* ---- FAQ ----------------------------------------------------------------- */
-.faq-item{ background:var(--panel); border:1px solid rgba(30,144,255,.1); border-left:3px solid rgba(255,106,0,.6); border-radius:10px;
-  padding:22px 24px; transition:box-shadow .3s, border-color .3s; }
-.faq-item:hover{ box-shadow:0 0 24px rgba(30,144,255,var(--glow-a)); border-color:rgba(30,144,255,.25); }
-.faq-item h3{ font-weight:700; font-size:18px; margin:0 0 9px; }
-.faq-item p{ font-weight:500; font-size:15.5px; line-height:1.55; color:var(--text-2); margin:0; }
-
-/* ---- SPEED LADDER DEMO (functional widget mounted inside .ladder-frame) -- */
-.sl-top{ display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
-.sl-name{ font-family:'Orbitron',sans-serif; font-weight:700; font-size:13px; letter-spacing:.12em; color:var(--text-2); }
-.sl-state{ font-family:'JetBrains Mono',monospace; font-size:9px; letter-spacing:.12em; text-transform:uppercase;
-  color:var(--blue); border:1px solid rgba(30,144,255,.4); border-radius:5px; padding:3px 8px; transition:color .3s, border-color .3s; }
-.sl-state.held{ color:#ffb000; border-color:rgba(255,176,0,.5); }
-.sl-state.done{ color:var(--green); border-color:rgba(0,200,150,.5); }
-.sl-read{ font-family:'Orbitron',sans-serif; font-weight:900; font-size:62px; line-height:1; color:var(--orange);
-  text-shadow:0 0 30px rgba(255,106,0,.5); margin-bottom:4px; transition:color .3s, text-shadow .3s; }
-.sl-read.done{ color:var(--green); text-shadow:0 0 30px rgba(0,200,150,.5); }
-.sl-range{ font-family:'JetBrains Mono',monospace; font-size:13px; letter-spacing:.06em; color:var(--blue); margin-bottom:18px; }
-.sl-bar{ height:3px; width:100%; background:rgba(159,189,216,.14); border-radius:3px; overflow:hidden; margin-bottom:10px; }
-.sl-fill{ height:100%; width:0%; background:var(--orange); box-shadow:0 0 10px rgba(255,106,0,.7);
-  transition:background .3s, box-shadow .3s; }
-.sl-fill.done{ background:var(--green); box-shadow:0 0 10px rgba(0,200,150,.7); }
-.sl-lap{ font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.08em; color:var(--text-2); margin-bottom:20px; }
-.sl-btns{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:9px; }
-.sl-btn{ text-align:center; font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.04em;
-  padding:11px 6px; border-radius:7px; cursor:pointer; user-select:none; transition:all .18s; }
-.sl-btn:active{ transform:scale(.96); }
-.sl-btn:focus-visible{ outline:2px solid var(--blue); outline-offset:2px; }
-.sl-hold{ color:#ffb000; border:1px solid rgba(255,176,0,.45); background:rgba(255,176,0,.08); }
-.sl-hold:hover{ background:rgba(255,176,0,.16); box-shadow:0 0 16px rgba(255,176,0,.4); }
-.sl-resume{ color:var(--blue); border:1px solid rgba(30,144,255,.45); background:rgba(30,144,255,.08); }
-.sl-resume:hover{ background:rgba(30,144,255,.16); box-shadow:0 0 16px rgba(30,144,255,.4); }
-.sl-stop{ color:#ff5252; border:1px solid rgba(255,82,82,.45); background:rgba(255,82,82,.08); }
-.sl-stop:hover{ background:rgba(255,82,82,.16); box-shadow:0 0 16px rgba(255,82,82,.4); }
-.sl-hear{ color:var(--blue); border:1px solid rgba(30,144,255,.45); background:rgba(30,144,255,.08); }
-.sl-hear:hover{ background:rgba(30,144,255,.16); box-shadow:0 0 16px rgba(30,144,255,.4); }
-
-/* =========================================================================
-   RESPONSIVE  ·  same look, same motion, reflowed for smaller screens
-   ========================================================================= */
-@media (max-width: 900px){
-  .wrap{ padding:0 24px; }
-  .hero{ grid-template-columns:1fr; padding:64px 24px 72px; gap:40px; }
-  .grid-3{ grid-template-columns:repeat(2,1fr); }
-
-  /* nav -> hamburger (tablet and below; too many items to fit inline) */
-  nav{ padding:14px 20px; flex-wrap:wrap; }
-  .nav-toggle{ display:flex; }
-  .navlinks{ display:none; position:absolute; top:100%; left:0; right:0; flex-direction:column; align-items:stretch;
-    gap:0; background:rgba(5,16,30,.97); backdrop-filter:blur(12px); border-bottom:1px solid rgba(30,144,255,.18);
-    padding:8px 20px 18px; }
-  .navlinks.open{ display:flex; }
-  .navlinks a{ padding:12px 4px; border-bottom:1px solid rgba(159,189,216,.08); font-size:16px; }
-  .navlinks a.nav-cta{ margin-top:12px; text-align:center; border-bottom:1px solid rgba(255,106,0,.55); }
-}
-
-@media (max-width: 640px){
-  .wrap{ padding:0 20px; }
-  .h2{ font-size:28px; }
-
-  nav{ padding:12px 16px; }
-  .wordmark{ font-size:17px; letter-spacing:2px; }
-  .brand img{ width:30px; height:30px; }
-
-  /* hero */
-  .hero{ padding:40px 20px 56px; gap:36px; text-align:left; }
-  .hero h1{ font-size:34px; margin:0 0 16px; }
-  .hero p.lead{ font-size:17px; max-width:none; }
-  .hero-pill{ font-size:10px; padding:6px 11px; }
-  .cta-row{ gap:12px; }
-  .btn-primary, .btn-secondary{ padding:15px 22px; font-size:14px; flex:1 1 auto; text-align:center; }
-  .trust{ font-size:11px; }
-
-  /* speed ladder demo */
-  .ladder-frame{ padding:22px 18px 18px; }
-  .sl-read{ font-size:46px; }
-  .sl-range{ font-size:12px; }
-  .sl-btns{ gap:7px; }
-  .sl-btn{ font-size:10px; padding:14px 4px; min-height:44px; display:flex; align-items:center; justify-content:center; }
-
-  /* feature / step cards, pricing */
-  .grid-3{ grid-template-columns:1fr; gap:14px; }
-  .card{ padding:20px 18px 22px; }
-  .card h3{ font-size:18px; }
-  .plan{ padding:26px 22px 24px; }
-  .plan .price{ font-size:36px; }
-
-  /* faq */
-  .faq-item{ padding:18px 20px; }
-  .faq-item h3{ font-size:16.5px; }
-  .faq-item p{ font-size:15px; }
-
-  /* final CTA + footer */
-  footer{ flex-direction:column; align-items:flex-start; text-align:left; }
-  footer > div{ flex-wrap:wrap; gap:14px 20px; }
-}
-
-@media (max-width: 380px){
-  .hero h1{ font-size:29px; }
-  .sl-read{ font-size:40px; }
-  .sl-btns{ grid-template-columns:1fr 1fr 1fr; }
-  .sl-btn{ font-size:9px; padding:10px 3px; }
-}
-
-/* respect users who ask for less motion */
-@media (prefers-reduced-motion: reduce){
-  *{ animation:none !important; transition:none !important; }
-  .reveal{ opacity:1 !important; transform:none !important; }
-}
-</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Orbitron:wght@500;700;800;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Exo+2:wght@400..900&display=swap">
+<link rel="stylesheet" href="css/hull.css">
+<link rel="stylesheet" href="css/site.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Practice Hero","applicationCategory":"MultimediaApplication","operatingSystem":"Chrome","url":"https://dhoeyix-pixel.github.io/practicehero/","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 </head>
 <body>
+<canvas class="starfield" id="starfield" aria-hidden="true"></canvas>
+<a class="skip" href="#features">Skip to the features</a>
 
-  <div class="bg-layer" id="bgLayer"><div></div></div>
-  <div class="scanlines"></div>
+<nav class="nav" aria-label="Main">
+  <div class="nav-in">
+    <a class="brand" href="#top" aria-label="Practice Hero, back to the top"><img src="img/crest.png" alt="" width="32" height="32"><span class="word"><b>PRACTICE</b> <i>HERO</i></span></a>
+    <div class="nav-links"><a href="#features">Features</a><a href="#pro">Pro</a><a href="#next">2027</a><a href="#faq">FAQ</a></div>
+    <a class="key prim nav-cta" data-ik="key" data-ink="52001" href="https://chromewebstore.google.com/detail/practice-hero/lbagdnjnhfmabanbjohcbidebpllhnia" rel="noopener">Add to Chrome</a>
+  </div>
+</nav>
 
-  <!-- NAV ------------------------------------------------------------------ -->
-  <nav>
-    <a class="brand" href="#">
-      <img src="ph-crest.png" alt="Practice Hero">
-      <span class="wordmark"><span class="p">PRACTICE</span> <span class="h">HERO</span></span>
-    </a>
-    <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false" aria-controls="navlinks">
-      <span></span><span></span><span></span>
-    </button>
-    <div class="navlinks" id="navlinks">
-      <a href="#features">Features</a>
-      <a href="#pricing">Pricing</a>
-      <a href="#how">How It Works</a>
-      <a href="#faq">FAQ</a>
-      <a class="nav-cta" href="https://chromewebstore.google.com/detail/practice-hero/lbagdnjnhfmabanbjohcbidebpllhnia" target="_blank" rel="noopener">+ Add to Chrome</a>
-    </div>
-  </nav>
-
-  <!-- HERO ----------------------------------------------------------------- -->
-  <section class="hero" data-sweep>
-    <div class="sweep"></div>
-    <div>
-      <div class="hero-pill reveal" data-delay="0"><span class="dot"></span>Chrome Extension · For Players, By a Player</div>
-      <h1 class="reveal" data-delay="1">Turn YouTube into <span class="accent">your practice room</span></h1>
-      <p class="lead reveal" data-delay="2">A/B loops, <strong>Speed Ladder training</strong>, pitch shift, metronome, and session stats — bolted right onto any YouTube video. Stop scrubbing the timeline. <strong>Start putting in reps.</strong></p>
-      <div class="cta-row reveal" data-delay="3">
-        <a class="btn-primary" href="https://chromewebstore.google.com/detail/practice-hero/lbagdnjnhfmabanbjohcbidebpllhnia" target="_blank" rel="noopener">+ Add to Chrome — Free</a>
-        <a class="btn-secondary" href="#pricing">See Pro Plans</a>
+<main id="top">
+<section class="s-hero" aria-labelledby="hero-h">
+  <div class="hero-in">
+    <div class="pitch">
+      <h1 id="hero-h">Turn YouTube into your practice room.</h1>
+      <p class="sub">Loop the hard part, slow it down without changing the key, and let the Speed Ladder climb you back to full speed. It all sits in one panel beside any YouTube video.</p>
+      <div class="cta">
+        <a class="key prim big" data-ik="key" data-ink="52002" href="https://chromewebstore.google.com/detail/practice-hero/lbagdnjnhfmabanbjohcbidebpllhnia" rel="noopener">Add to Chrome, free</a>
+        <a class="key big" data-ik="key" data-ink="52003" href="#pro">See PRO plans</a>
       </div>
-      <p class="trust reveal" data-delay="4">Free forever tier · No account required · Works on every YouTube video</p>
+      <div class="ann-row" aria-label="What you get">
+        <span class="lmp on"><i></i>Free forever tier</span><span class="lmp on"><i></i>No account</span><span class="lmp on"><i></i>8 languages</span><span class="lmp on"><i></i>Any video</span>
+      </div>
     </div>
-
-    <!-- ===================================================================
-         ⚠️  SPEED LADDER — SEALED COMPONENT / MOUNT POINT
-         -------------------------------------------------------------------
-         The real Speed Ladder is a live, functional widget that already
-         exists on the site (Orbitron speed readout, hairline progress bar,
-         lap counter, amber HOLD / red STOP / blue RESUME buttons, audio
-         playback, real JS state).
-
-         DO:    mount the EXISTING widget inside `.ladder-frame` and let the
-                frame provide the entrance reveal + breathing cyan glow
-                (frameGlow). The `.reveal` class handles its fade-and-rise.
-         DON'T: recreate, restyle, re-color, or animate anything INSIDE the
-                widget. The markup below is a STATIC PLACEHOLDER only, so the
-                reference renders — replace the whole `.ladder-mount` block
-                with the real component. Keep `.ladder-frame` and its glow.
-         =================================================================== -->
-    <div class="reveal" data-delay="2">
-      <div class="ladder-frame">
-        <div class="ladder-mount" id="slDemo">
-          <div class="sl-top">
-            <span class="sl-name">SPEED LADDER</span>
-            <span class="sl-state" id="slState">RUNNING</span>
+    <div class="plate tele" id="tele" data-ik="plate" data-ink="52011">
+        <div class="tele-hd"><span class="st-t">Speed Ladder demo</span><span class="ro" id="teleRo">80→100%</span></div>
+        <div class="bay tele-bay">
+          <div class="wave" id="wave" aria-hidden="true"><i class="flag a">A</i><i class="flag b">B</i><i class="head" id="head"></i></div>
+          <div class="wave-cap"><span>A 0:42.00</span><span id="teleState">Ready</span><span>B 0:46.11</span></div>
+          <ol class="t-rungs" id="rungs" aria-label="Rungs">
+            <li data-r="80">80</li><li data-r="85">85</li><li data-r="90">90</li><li data-r="95">95</li><li data-r="100" class="tgt">100</li>
+          </ol>
+          <div class="reads">
+            <div class="rd big"><span class="cap">Speed</span><b id="teleSpd">80</b><span class="u">%</span></div>
+            <div class="rd"><span class="cap">Rung</span><b id="teleRung">1 of 5</b></div>
+            <div class="rd"><span class="cap">Key</span><b>Original</b></div>
+            <button class="key snd" id="snd" type="button" aria-pressed="false" data-ik="key" data-ink="52012"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h3l4-3v10l-4-3H2z" fill="currentColor"/><path class="on" d="M11 5.2a4 4 0 0 1 0 5.6M12.8 3.4a6.5 6.5 0 0 1 0 9.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path class="off" d="M11 5.5l4 5M15 5.5l-4 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span id="sndTxt">Sound off</span></button>
           </div>
-          <div class="sl-read" id="slRead">80%</div>
-          <div class="sl-range" id="slRange">80% → 100%</div>
-          <div class="sl-bar"><div class="sl-fill" id="slFill"></div></div>
-          <div class="sl-lap" id="slLap">LAP 1 / 1</div>
-          <div class="sl-btns">
-            <div class="sl-btn sl-hold" id="slHold" role="button" tabindex="0">⏸ HOLD</div>
-            <div class="sl-btn sl-stop" id="slStop" role="button" tabindex="0">⏹ STOP</div>
-            <div class="sl-btn sl-hear" id="slHear" role="button" tabindex="0">🔊 HEAR IT</div>
-          </div>
-          <audio id="slAudio" src="riff.mp3" preload="auto"></audio>
         </div>
+        <p class="tele-hint" id="teleHint">Press <b>START LADDER</b> on the panel. Turn the sound on to hear the riff climb from 80% to full speed, still in its key.</p>
       </div>
-      <p class="ladder-caption">↑ Live replica of the real module — <span style="color:#9FBDD8;">try the buttons</span></p>
+
+    <div class="dock-col">
+      <div class="dock fresh" id="dock"><section class="ph" data-skin="hull" data-finish="ink" id="ph" data-fx="holo" data-base="cut" aria-label="Practice Hero" data-plan="pro"><div class="ph-stars" aria-hidden="true"></div><header class="ph-hd" data-ink="1013"><button type="button" class="ph-crest" id="crest" aria-label="Practice Hero crest"><img alt="" src="art/crest.webp"></button><div class="ph-word" style="width: 119.312px;"><span class="w1">PRACTICE</span> <span class="w2">HERO</span></div><span class="ph-plan" id="phPlan" data-plan="pro" data-t="#pro" title="" role="img" aria-label="PRO"><img alt="" src="art/pro-badge.svg"></span></header><div class="ph-ann" id="ann" data-ink="8932" aria-label="System status"><span class="lamp" data-sys="loop"><i></i>LOOP</span><span class="lamp" data-sys="ladder"><i></i>LADDER</span><span class="lamp" data-sys="met"><i></i>METRO</span><span class="lamp" data-sys="hd"><i></i>HD</span></div><div class="ph-mods" id="ytpc-panel" style="--ytpc-font-scale: 1;"><article class="mod" data-mod="loop" data-sec-key="loop" data-open="false"><button type="button" class="mod-hd" aria-expanded="false" aria-controls="ph-b-loop"><span class="mod-ttl">LOOP MARKERS</span><span class="mod-ro" title="0:42–0:46">0:42–0:46</span><span class="mod-chev"></span></button><div class="mod-bdw"><div class="mod-bd" id="ph-b-loop" inert=""><i class="mod-fx holo-emitter" aria-hidden="true"></i><div class="mod-in"><div class="lp-ab"><div class="lp-m" data-m="a"><div class="lp-mh"><span class="lp-k">A</span><button class="btn mini" type="button" data-set="a" data-ink="24770" aria-label="Set A to now" title="Set A to now: where the play line is">SET</button></div><div class="lp-tw"><input class="lp-t" type="text" inputmode="decimal" spellcheck="false" autocomplete="off" placeholder="–:––.––" aria-label="A, where the loop starts" title="Type a time. ← → nudge a frame, Shift a second"><button class="lp-clr" type="button" data-clr="a" aria-label="Clear A" title="Clear A"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 2l6 6M8 2L2 8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"></path></svg></button></div></div><div class="lp-m" data-m="b"><div class="lp-mh"><span class="lp-k">B</span><button class="btn mini" type="button" data-set="b" data-ink="32689" aria-label="Set B to now" title="Set B to now: where the play line is">SET</button></div><div class="lp-tw"><input class="lp-t" type="text" inputmode="decimal" spellcheck="false" autocomplete="off" placeholder="–:––.––" aria-label="B, where the loop ends" title="Type a time. ← → nudge a frame, Shift a second"><button class="lp-clr" type="button" data-clr="b" aria-label="Clear B" title="Clear B"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 2l6 6M8 2L2 8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"></path></svg></button></div></div></div><div class="lp-vw"><span class="lp-mode" data-view="loop"><i aria-hidden="true"></i><span class="cap">LOOP TIMELINE</span></span><span class="lp-now" title="Where the play line is"><i class="lp-st" aria-hidden="true"></i><span class="cap">NOW</span><b>0:44.0</b></span></div><div class="lp-wave inside" data-view="loop"><div class="lp-lv" aria-hidden="true"><div class="lp-bars"><i style="height:50%;--c:rgb(30,144,255)"></i><i style="height:41%;--c:rgb(34,143,250)"></i><i style="height:61%;--c:rgb(39,143,245)"></i><i style="height:55%;--c:rgb(43,142,240)"></i><i style="height:69%;--c:rgb(48,141,235)"></i><i style="height:58%;--c:rgb(52,140,230)"></i><i style="height:49%;--c:rgb(56,140,225)"></i><i style="height:57%;--c:rgb(61,139,220)"></i><i style="height:53%;--c:rgb(65,138,215)"></i><i style="height:69%;--c:rgb(70,137,210)"></i><i style="height:64%;--c:rgb(74,137,205)"></i><i style="height:53%;--c:rgb(79,136,200)"></i><i style="height:51%;--c:rgb(83,135,195)"></i><i style="height:65%;--c:rgb(87,134,190)"></i><i style="height:51%;--c:rgb(92,134,185)"></i><i style="height:60%;--c:rgb(96,133,180)"></i><i style="height:54%;--c:rgb(101,132,175)"></i><i style="height:57%;--c:rgb(105,131,170)"></i><i style="height:80%;--c:rgb(109,131,165)"></i><i style="height:56%;--c:rgb(114,130,160)"></i><i style="height:42%;--c:rgb(118,129,155)"></i><i style="height:64%;--c:rgb(123,128,150)"></i><i style="height:68%;--c:rgb(127,128,145)"></i><i style="height:57%;--c:rgb(131,127,140)"></i><i style="height:69%;--c:rgb(136,126,135)"></i><i style="height:66%;--c:rgb(140,125,130)"></i><i style="height:65%;--c:rgb(145,125,125)"></i><i style="height:63%;--c:rgb(149,124,120)"></i><i style="height:65%;--c:rgb(154,123,115)"></i><i style="height:66%;--c:rgb(158,122,110)"></i><i style="height:66%;--c:rgb(162,122,105)"></i><i style="height:57%;--c:rgb(167,121,100)"></i><i style="height:69%;--c:rgb(171,120,95)"></i><i style="height:50%;--c:rgb(176,119,90)"></i><i style="height:65%;--c:rgb(180,119,85)"></i><i style="height:62%;--c:rgb(184,118,80)"></i><i style="height:43%;--c:rgb(189,117,75)"></i><i style="height:47%;--c:rgb(193,116,70)"></i><i style="height:61%;--c:rgb(198,116,65)"></i><i style="height:48%;--c:rgb(202,115,60)"></i><i style="height:52%;--c:rgb(206,114,55)"></i><i style="height:69%;--c:rgb(211,113,50)"></i><i style="height:64%;--c:rgb(215,113,45)"></i><i style="height:66%;--c:rgb(220,112,40)"></i><i style="height:45%;--c:rgb(224,111,35)"></i><i style="height:46%;--c:rgb(229,110,30)"></i><i style="height:50%;--c:rgb(233,110,25)"></i><i style="height:53%;--c:rgb(237,109,20)"></i><i style="height:63%;--c:rgb(242,108,15)"></i><i style="height:59%;--c:rgb(246,107,10)"></i><i style="height:61%;--c:rgb(251,107,5)"></i><i style="height:71%;--c:rgb(255,106,0)"></i></div><div class="lp-head" style="left: calc(48.65% + 0.108003px);"></div></div><div class="lp-sv tight" inert=""><div class="lp-band" aria-hidden="true" style="left: 27.996%; width: 2.74%;"></div><div class="lp-sbars" aria-hidden="true"><i style="height:75%" class="p"></i><i style="height:76%" class="p"></i><i style="height:68%" class="p"></i><i style="height:73%" class="p"></i><i style="height:86%" class="p"></i><i style="height:76%" class="p"></i><i style="height:65%" class="p"></i><i style="height:75%" class="p"></i><i style="height:76%" class="p"></i><i style="height:67%" class="p"></i><i style="height:60%" class="p"></i><i style="height:62%" class="p"></i><i style="height:63%" class="p"></i><i style="height:84%" class="p"></i><i style="height:55%" class="p"></i><i style="height:58%" class="p"></i><i style="height:81%" class="p"></i><i style="height:72%" class="p"></i><i style="height:60%" class="p"></i><i style="height:61%" class="p"></i><i style="height: 53%; --c: rgb(69,137,211);" class="p r"></i><i style="height: 77%; --c: rgb(183,118,81);" class="r"></i><i style="height:76%"></i><i style="height:66%"></i><i style="height:58%"></i><i style="height:55%"></i><i style="height:59%"></i><i style="height:65%"></i><i style="height:68%"></i><i style="height:68%"></i><i style="height:75%"></i><i style="height:50%"></i><i style="height:59%"></i><i style="height:64%"></i><i style="height:56%"></i><i style="height:73%"></i><i style="height:59%"></i><i style="height:46%"></i><i style="height:55%"></i><i style="height:39%"></i><i style="height:64%"></i><i style="height:46%"></i><i style="height:52%"></i><i style="height:68%"></i><i style="height:41%"></i><i style="height:53%"></i><i style="height:69%"></i><i style="height:75%"></i><i style="height:76%"></i><i style="height:39%"></i><i style="height:75%"></i><i style="height:72%"></i><i style="height:65%"></i><i style="height:42%"></i><i style="height:57%"></i><i style="height:75%"></i><i style="height:76%"></i><i style="height:65%"></i><i style="height:53%"></i><i style="height:63%"></i><i style="height:65%"></i><i style="height:49%"></i><i style="height:52%"></i><i style="height:71%"></i><i style="height:69%"></i><i style="height:72%"></i><i style="height:76%"></i><i style="height:78%"></i><i style="height:70%"></i><i style="height:71%"></i><i style="height:64%"></i><i style="height:63%"></i></div><div class="lp-play" aria-hidden="true" style="left: 29.329%;"></div><div class="lp-flag" data-flag="a" role="slider" tabindex="0" aria-label="A marker" aria-valuemin="0" title="Drag to move it. ← → nudge a frame, Shift a second" aria-valuemax="150.02" aria-valuenow="42.00" aria-valuetext="0:42.00" style="left: 27.996%;"><i class="lp-pole"></i><b class="lp-tag">A</b></div><div class="lp-flag" data-flag="b" role="slider" tabindex="0" aria-label="B marker" aria-valuemin="0" title="Drag to move it. ← → nudge a frame, Shift a second" aria-valuemax="150.02" aria-valuenow="46.11" aria-valuetext="0:46.11" style="left: 30.736%;"><i class="lp-pole"></i><b class="lp-tag">B</b></div></div></div><div class="lp-meta"><span class="lp-nm" data-k="4.1 s" title="">4.1 s loop</span><span class="lp-lap">Stopped</span></div><button class="btn wide prim" type="button" data-ink="40608" aria-pressed="false" data-label="&lt;svg viewBox=&quot;0 0 12 12&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M3 1.6v8.8L10.2 6z&quot; fill=&quot;currentColor&quot;/&gt;&lt;/svg&gt;PLAY LOOP" title=""><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.6v8.8L10.2 6z" fill="currentColor"></path></svg>PLAY LOOP</button><div class="lockable lk-row"><div class="two solo"><button class="btn" type="button" data-ink="48527" title=""><span>SAVE LOOP</span></button><button class="btn" type="button" data-ink="56446" aria-expanded="false" hidden="">LIBRARY <span class="cnt">0</span></button></div><div class="lp-name" role="group" hidden=""><div class="lp-nhd"><label class="cap lp-nlbl"><i aria-hidden="true"></i>LOOP IDENTIFIER</label><span class="lp-nrng"></span></div><input class="lp-nin" type="text" maxlength="40" placeholder="e.g. verse riff · chorus break..." spellcheck="false" autocomplete="off" aria-label="Loop identifier"><div class="lp-nact"><button class="btn prim" type="button" data-ink="62001" disabled="">SAVE</button><button class="btn" type="button" data-ink="62002">CANCEL</button></div></div><div class="lock" hidden=""><i class="lock-scan" aria-hidden="true"></i><div class="unlock-wrap"><button class="unlock" type="button" aria-label="Unlock PRO">UNLOCK</button></div></div></div><div class="lp-lib" hidden=""><div class="lp-lhd"><span class="cap">SAVED LOOPS</span><span class="lp-rule" aria-hidden="true"></span></div><ul class="lp-rows" aria-label="Saved loops"></ul></div><span class="sr" role="status">B set at 0:46.11</span><i class="mod-fx holo-beam" aria-hidden="true"></i><i class="mod-fx holo-veil" aria-hidden="true"></i></div></div></div></article><article class="mod" data-mod="ladder" data-sec-key="speedLadder" data-open="true"><button type="button" class="mod-hd" aria-expanded="true" aria-controls="ph-b-speedLadder"><span class="mod-ttl">SPEED LADDER</span><span class="mod-pro" data-protag="" hidden="">PRO</span><span class="mod-ro" title="80→100%">80→100%</span><span class="mod-chev"></span></button><div class="mod-bdw"><div class="mod-bd" id="ph-b-speedLadder"><i class="mod-fx holo-emitter" aria-hidden="true"></i><div class="mod-in lockable" id="ldIn" data-mode="loop" data-run="idle"><div class="sg" role="tablist" aria-label="Ladder mode"><button type="button" role="tab" data-mode="loop" aria-selected="true">LOOP</button><button type="button" role="tab" data-mode="met" aria-selected="false">METRO</button></div><div class="ld-main"><div class="ld-tape" aria-hidden="true"><span class="rail l"></span><span class="rail r"></span><div class="rungs"><span class="rung cur"></span><span class="rung"></span><span class="rung"></span><span class="rung"></span><span class="rung tgt"></span></div><span class="tape-ptr" style="top: 119px;"></span><span class="tape-v top">100</span><span class="tape-v bot">80</span></div><div class="ld-read"><span class="cap">LADDER SPEED</span><div class="hero boxed lit" id="ldHero"><i class="hero-burst" aria-hidden="true"></i><span class="num">80</span><span class="unit">%</span></div><div class="ld-lap"><span class="pips"><i></i></span><span class="ld-flag won" hidden="" data-run="idle"></span><span class="ld-laptxt">1 lap per rung</span></div><span class="note ld-next">5 rungs to 100%</span></div></div><div class="ld-set"><div class="cell"><span class="cap">START</span><div class="stp"><button class="sq" type="button" data-adj="start:-1" data-ink="143555" aria-label="Lower start">−</button><output data-o="start">80%</output><button class="sq" type="button" data-adj="start:1" data-ink="151474" aria-label="Raise start">+</button></div></div><div class="cell"><span class="cap">TARGET</span><div class="stp"><button class="sq" type="button" data-adj="target:-1" data-ink="159393" aria-label="Lower target">−</button><output data-o="target">100%</output><button class="sq" type="button" data-adj="target:1" data-ink="167312" aria-label="Raise target">+</button></div></div><div class="cell"><span class="cap">STEP</span><div class="chips" data-mode="loop"><button type="button" data-step="1" data-ink="238583" aria-label="Step up by 1" aria-pressed="false">1</button><button type="button" data-step="2" data-ink="246502" aria-label="Step up by 2" aria-pressed="false">2</button><button type="button" data-step="3" data-ink="63003" aria-label="Step up by 3" aria-pressed="false">3</button><button type="button" data-step="5" data-ink="254421" aria-label="Step up by 5" aria-pressed="true">5</button><button type="button" data-step="10" data-ink="262340" aria-label="Step up by 10" aria-pressed="false">10</button></div></div><div class="cell"><span class="cap ld-lapscap">LAPS</span><div class="stp"><button class="sq" type="button" data-adj="laps:-1" data-ink="175231" aria-label="Fewer laps per rung">−</button><output data-o="laps">1</output><button class="sq" type="button" data-adj="laps:1" data-ink="183150" aria-label="More laps per rung">+</button></div></div></div><div class="ld-tag" hidden=""><label class="cap" for="ph-ld-tag">DRILL TAG</label><input class="ld-tagin" id="ph-ld-tag" type="text" maxlength="32" placeholder="e.g. 16ths warm-up" spellcheck="false" autocomplete="off" title="Names this metronome run in your stats"></div><div class="ld-act" id="ldAct" data-run="idle"><button class="btn prim wide" type="button" data-ld="start" data-ink="64365" title=""><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.6v8.8L10.2 6z" fill="currentColor"></path></svg>START LADDER</button></div><i class="mod-fx holo-beam" aria-hidden="true"></i><i class="mod-fx holo-veil" aria-hidden="true"></i><div class="lock" hidden=""><i class="lock-scan" aria-hidden="true"></i><div class="unlock-wrap"><button class="unlock" type="button" aria-label="Unlock PRO">UNLOCK</button><i class="unlock-pool" aria-hidden="true"></i></div><p class="lock-cap">Today’s free PRO time is used up. It comes back at midnight.</p></div></div></div></div></article><article class="mod" data-mod="speed" data-sec-key="speed" data-open="false"><button type="button" class="mod-hd" aria-expanded="false" aria-controls="ph-b-speed"><span class="mod-ttl">PLAYBACK SPEED</span><span class="mod-ro" title="100%">100%</span><span class="mod-chev"></span></button><div class="mod-bdw"><div class="mod-bd" id="ph-b-speed" inert=""><i class="mod-fx holo-emitter" aria-hidden="true"></i><div class="mod-in"><div class="sp-top"><div class="sp-dial"><button class="sq" type="button" data-sp="-1" data-ink="63101" aria-label="Slower by 1%" title="Slower by 1% (Shift: 5%)">−</button><div class="hero md lit glass"><span class="num">100</span><span class="unit">%</span></div><button class="sq" type="button" data-sp="1" data-ink="63102" aria-label="Faster by 1%" title="Faster by 1% (Shift: 5%)">+</button></div><span class="tag" hidden="">LADDER DRIVING</span></div><div class="sp-scale"><input class="rng" type="range" min="0" max="1000" step="1" value="500" aria-label="Playback speed" style="--f: calc(8px + (100% - 16px) * 0.5);"><div class="sp-ticks"><span style="left: calc(0% + 8px);">25</span><span style="left: calc(25% + 4px);">50</span><span style="left: calc(50% + 0px);">100</span><span style="left: calc(75% - 4px);">200</span><span style="left: calc(100% - 8px);">400</span></div></div><div class="chips"><button type="button" data-v="50" data-ink="270259" aria-label="50 percent" aria-pressed="false">50</button><button type="button" data-v="75" data-ink="278178" aria-label="75 percent" aria-pressed="false">75</button><button type="button" data-v="90" data-ink="286097" aria-label="90 percent" aria-pressed="false">90</button><button type="button" data-v="100" data-ink="294016" aria-label="100 percent" aria-pressed="true">100</button><button type="button" data-v="125" data-ink="301935" aria-label="125 percent" aria-pressed="false">125</button></div><i class="mod-fx holo-beam" aria-hidden="true"></i><i class="mod-fx holo-veil" aria-hidden="true"></i></div></div></div></article><article class="mod" data-mod="pitch" data-sec-key="transpose" data-open="false"><button type="button" class="mod-hd" aria-expanded="false" aria-controls="ph-b-transpose"><span class="mod-ttl">TRANSPOSE</span><span class="mod-ro" title="0 st">0 st</span><span class="mod-chev"></span></button><div class="mod-bdw"><div class="mod-bd" id="ph-b-transpose" inert=""><i class="mod-fx holo-emitter" aria-hidden="true"></i><div class="mod-in"><div class="tp-row"><button class="sq lg" type="button" data-tp="-1" data-ink="191069" aria-label="Down a half step" title="Down a half step"><svg viewBox="0 0 14 16" aria-hidden="true"><path d="M4.4 1.2v12.6c3.1-.9 5.5-2.7 5.5-4.9 0-2-1.9-2.8-5.5-.9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></button><div class="tp-mid"><div class="hero md lit glass"><span class="num">0</span></div><span class="cap">ORIGINAL KEY</span></div><button class="sq lg" type="button" data-tp="1" data-ink="198988" aria-label="Up a half step" title="Up a half step"><svg viewBox="0 0 14 16" aria-hidden="true"><path d="M5.2 1.6v13M9 .8v13M2.4 6.2l9.4-1.9M2.4 11.1l9.4-1.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"></path></svg></button></div><div class="sg tp-pre" role="group" aria-label="Half steps"><button type="button" data-v="-5" aria-label="5 half steps down" aria-pressed="false">−5</button><button type="button" data-v="-4" aria-label="4 half steps down" aria-pressed="false">−4</button><button type="button" data-v="-3" aria-label="3 half steps down" aria-pressed="false">−3</button><button type="button" data-v="-2" aria-label="2 half steps down" aria-pressed="false">−2</button><button type="button" data-v="-1" aria-label="1 half step down" aria-pressed="false">−1</button><button type="button" data-v="0" aria-label="Original key" aria-pressed="true">0</button><button type="button" data-v="1" aria-label="1 half step up" aria-pressed="false">+1</button><button type="button" data-v="2" aria-label="2 half steps up" aria-pressed="false">+2</button><button type="button" data-v="3" aria-label="3 half steps up" aria-pressed="false">+3</button><button type="button" data-v="4" aria-label="4 half steps up" aria-pressed="false">+4</button><button type="button" data-v="5" aria-label="5 half steps up" aria-pressed="false">+5</button></div><div class="tp-fine"><div class="tp-fhd"><label class="cap" for="ph-tp-cr">FINE TUNE</label><output for="ph-tp-cr">0¢</output><button class="btn mini" type="button" data-ink="80203">RESET</button></div><div class="tp-frow"><button class="sq" type="button" data-ct="-1" data-ink="206907" aria-label="Down a cent">−</button><div class="tp-cw"><input class="rng tp-cr" id="ph-tp-cr" type="range" min="-100" max="100" step="1" value="0" aria-label="Fine tune, in cents" title="Double-click to centre" aria-valuetext="0 cents" style="--lo: calc(8px + (100% - 16px) * 0.5); --hi: calc(8px + (100% - 16px) * 0.5);"><div class="tp-cticks" aria-hidden="true"><span>−100</span><span>0</span><span>+100</span></div></div><button class="sq" type="button" data-ct="1" data-ink="214826" aria-label="Up a cent">+</button></div></div><i class="mod-fx holo-beam" aria-hidden="true"></i><i class="mod-fx holo-veil" aria-hidden="true"></i></div></div></div></article><article class="mod" data-mod="met" data-sec-key="metronome" data-open="false"><button type="button" class="mod-hd" aria-expanded="false" aria-controls="ph-b-metronome"><span class="mod-ttl">METRONOME</span><span class="mod-ro" title="120 BPM">120 BPM</span><span class="mod-chev"></span></button><div class="mod-bdw"><div class="mod-bd" id="ph-b-metronome" inert=""><i class="mod-fx holo-emitter" aria-hidden="true"></i><div class="mod-in"><div class="mt-top"><div class="hero md lit glass mt-bpm"><span class="num typable">120</span><input class="mt-bpmv" type="text" inputmode="numeric" maxlength="3" aria-label="Tempo in BPM" autocomplete="off" hidden=""><span class="unit">BPM</span><span class="mt-trim"><button type="button" data-bpm="1" aria-label="Tempo up"><svg viewBox="0 0 8 6" aria-hidden="true"><path d="M1 5L4 1.6 7 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></button><button type="button" data-bpm="-1" aria-label="Tempo down"><svg viewBox="0 0 8 6" aria-hidden="true"><path d="M1 1l3 3.4L7 1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></button></span></div><button class="btn sm mt-det" type="button" data-ink="88122" data-label="DETECT BPM">DETECT BPM</button><span class="tag mt-ldtag" hidden="">LADDER DRIVING</span></div><p class="note mt-conf" hidden=""></p><div class="mt-strip"><button class="mt-tag" type="button" aria-controls="ph-mt-pop">4/4</button><div class="mt-beats" aria-hidden="true" data-k="4x1"><span class="bg"><i class="acc"></i></span><span class="bg"><i></i></span><span class="bg"><i></i></span><span class="bg"><i></i></span></div></div><div class="mt-grid"><div class="lockable lk-row mt-pro"><div class="sg mt-sub" role="group" aria-label="Subdivisions"><button type="button" data-sub="1" title="Quarter notes" aria-label="Quarter notes" aria-pressed="true"><svg viewBox="0 0 12 16" aria-hidden="true"><ellipse cx="4.4" cy="12.6" rx="3.3" ry="2.4" transform="rotate(-22 4.4 12.6)"></ellipse><rect x="6.6" y="1.6" width="1.4" height="11"></rect></svg></button><button type="button" data-sub="2" title="Eighth notes" aria-label="Eighth notes" aria-pressed="false"><svg viewBox="0 0 20 16" aria-hidden="true"><ellipse cx="4.2" cy="12.6" rx="3.3" ry="2.4" transform="rotate(-22 4.2 12.6)"></ellipse><ellipse cx="14.4" cy="12.6" rx="3.3" ry="2.4" transform="rotate(-22 14.4 12.6)"></ellipse><rect x="6.4" y="2.6" width="1.3" height="10"></rect><rect x="16.6" y="2.6" width="1.3" height="10"></rect><rect x="6.4" y="1.6" width="11.5" height="2.6"></rect></svg></button><button type="button" data-sub="3" title="Triplets" aria-label="Triplets" aria-pressed="false"><svg viewBox="0 0 27 18" aria-hidden="true"><ellipse cx="4.2" cy="15" rx="3.3" ry="2.4" transform="rotate(-22 4.2 15)"></ellipse><ellipse cx="12.6" cy="15" rx="3.3" ry="2.4" transform="rotate(-22 12.6 15)"></ellipse><ellipse cx="21" cy="15" rx="3.3" ry="2.4" transform="rotate(-22 21 15)"></ellipse><rect x="6.4" y="6.6" width="1.3" height="8.4"></rect><rect x="14.8" y="6.6" width="1.3" height="8.4"></rect><rect x="23.2" y="6.6" width="1.3" height="8.4"></rect><rect x="6.4" y="5.6" width="18.1" height="2.4"></rect><text x="15.4" y="4.6" font-size="6" font-weight="700" text-anchor="middle" font-family="Rajdhani, Arial, sans-serif">3</text></svg></button><button type="button" data-sub="4" title="Sixteenth notes" aria-label="Sixteenth notes" aria-pressed="false"><svg viewBox="0 0 20 16" aria-hidden="true"><ellipse cx="4.2" cy="12.6" rx="3.3" ry="2.4" transform="rotate(-22 4.2 12.6)"></ellipse><ellipse cx="14.4" cy="12.6" rx="3.3" ry="2.4" transform="rotate(-22 14.4 12.6)"></ellipse><rect x="6.4" y="2.6" width="1.3" height="10"></rect><rect x="16.6" y="2.6" width="1.3" height="10"></rect><rect x="6.4" y="1.6" width="11.5" height="2.2"></rect><rect x="6.4" y="5.2" width="11.5" height="2.2"></rect></svg></button></div><div class="lock" hidden=""><i class="lock-scan" aria-hidden="true"></i><div class="unlock-wrap"><button class="unlock" type="button" aria-label="Unlock PRO">UNLOCK</button></div></div></div><button class="opt-pill" type="button" data-ink="309854" aria-label="Metronome setup" aria-expanded="false" aria-controls="ph-mt-pop"><svg viewBox="0 0 14 9" aria-hidden="true"><path d="M1 1.5h12M1 4.5h12M1 7.5h12" stroke="#62B4FF" stroke-width="1.4" stroke-linecap="round"></path></svg></button></div><div class="mt-setup" id="ph-mt-pop" role="group" aria-label="Metronome setup" hidden=""><div class="lockable lk-row mt-pro mt-tslock"><div class="mt-srow"><span class="cap">TIME SIGNATURE</span><div class="mt-ts" role="group" aria-label="Time signature" title=""><div class="stp"><button class="sq" type="button" data-ts="n:-1" data-ink="61001" aria-label="Fewer beats per bar">−</button><input class="mt-tsv" data-k="n" type="text" inputmode="numeric" maxlength="2" aria-label="Beats per bar" autocomplete="off"><button class="sq" type="button" data-ts="n:1" data-ink="61002" aria-label="More beats per bar">+</button></div><span class="mt-slash" aria-hidden="true">/</span><div class="stp"><button class="sq" type="button" data-ts="d:-1" data-ink="61003" aria-label="Longer note value">−</button><input class="mt-tsv" data-k="d" type="text" inputmode="numeric" maxlength="2" aria-label="Note value" autocomplete="off"><button class="sq" type="button" data-ts="d:1" data-ink="61004" aria-label="Shorter note value">+</button></div></div></div><div class="lock" hidden=""><i class="lock-scan" aria-hidden="true"></i><div class="unlock-wrap"><button class="unlock" type="button" aria-label="Unlock PRO">UNLOCK</button></div></div></div><div class="mt-srow"><span class="cap">CLICK SOUND</span><div class="sg mt-snd" role="group" aria-label="Click sound"><button type="button" data-snd="bell" aria-pressed="false">BELL</button><button type="button" data-snd="click" aria-pressed="true">CLICK</button><button type="button" data-snd="wood" aria-pressed="false">WOOD</button><button type="button" data-snd="stick" aria-pressed="false">STICK</button></div></div><div class="mt-srow"><div class="mt-vhd"><label class="cap" for="ph-mt-vol">VOLUME</label><output class="mt-vout" for="ph-mt-vol">80%</output></div><input class="rng" id="ph-mt-vol" type="range" min="0" max="100" step="1" value="80" style="--f: calc(8px + (100% - 16px) * 0.8);"></div></div><button class="btn wide prim" type="button" data-ink="96041" aria-pressed="false" data-label="&lt;svg viewBox=&quot;0 0 12 12&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M3 1.6v8.8L10.2 6z&quot; fill=&quot;currentColor&quot;/&gt;&lt;/svg&gt;START METRONOME"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.6v8.8L10.2 6z" fill="currentColor"></path></svg>START METRONOME</button><i class="mod-fx holo-beam" aria-hidden="true"></i><i class="mod-fx holo-veil" aria-hidden="true"></i></div></div></div></article><article class="mod" data-mod="session" data-sec-key="session" data-open="false"><button type="button" class="mod-hd" aria-expanded="false" aria-controls="ph-b-session"><span class="mod-ttl">SESSION</span><span class="mod-pro" data-protag="" hidden="">PRO</span><span class="mod-ro" title="0 saved">0 saved</span><span class="mod-chev"></span></button><div class="mod-bdw"><div class="mod-bd" id="ph-b-session" inert=""><i class="mod-fx holo-emitter" aria-hidden="true"></i><div class="mod-in"><div class="lockable ss-lock"><span class="cap">TODAY</span><div class="ss-stats"><div><b>0</b><span>MINUTES</span></div><div><b>0</b><span>LAPS</span></div><div><b>0</b><span>LOOPS</span></div></div><button class="btn wide row" type="button" data-ink="103960" aria-expanded="false" data-bay="hist"><span>HISTORY</span><span class="cnt">1</span></button><div class="lp-lib ss-lib" data-box="hist" hidden=""><ul class="lp-rows ss-rows" aria-label="Videos you've visited"></ul></div><button class="btn wide row" type="button" data-ink="111879" aria-expanded="false" data-bay="lib"><span>SESSION LIBRARY</span><span class="cnt">0</span></button><div class="lp-lib ss-lib" data-box="lib" hidden=""><ul class="lp-rows ss-rows" aria-label="Saved sessions"></ul></div><button class="btn wide" type="button" data-ink="119798" data-ss="save"><span>SAVE SESSION</span></button><div class="two"><button class="btn" type="button" data-ink="127717" data-ss="stats" aria-expanded="false">STATS</button><button class="btn" type="button" data-ink="135636" data-ss="notes" aria-expanded="false">NOTES <span class="cnt" hidden="">0</span></button></div><div class="ss-notes" role="region" aria-label="Session notes" hidden=""><div class="lp-name ss-ncomp"><div class="lp-nhd"><label class="cap lp-nlbl" for="ph-ss-note"><i aria-hidden="true"></i>SESSION LOG</label><span class="lp-nrng">TODAY</span></div><textarea class="lp-nin ss-nin" id="ph-ss-note" rows="3" placeholder="Log entry… what clicked, what to fix next time" aria-describedby="ph-ss-nhint"></textarea><div class="ss-nact"><span class="ss-nhint" id="ph-ss-nhint">Enter logs it · Shift+Enter: new line</span><button class="btn prim wide" type="button" id="ssNoteGo" data-ink="68001" disabled=""><span>LOG NOTE</span></button></div></div><div class="lp-lhd"><span class="cap">TODAY’S ENTRIES</span><span class="lp-rule" aria-hidden="true"></span></div><ul class="lp-rows ss-nrows" aria-label="Today’s entries"></ul></div><div class="lock" hidden=""><i class="lock-scan" aria-hidden="true"></i><div class="unlock-wrap"><button class="unlock" type="button" aria-label="Unlock PRO">UNLOCK</button><i class="unlock-pool" aria-hidden="true"></i></div><p class="lock-cap">Today’s free PRO time is used up. It comes back at midnight.</p></div></div><span class="sr" role="status"></span><i class="mod-fx holo-beam" aria-hidden="true"></i><i class="mod-fx holo-veil" aria-hidden="true"></i></div></div></div></article><div class="ph-legacy ph-legacy-page" hidden=""></div></div><footer class="ph-ft" data-ink="16851"><button type="button" class="hdk" id="hdKey" aria-label="HD Slow Mode" aria-pressed="false" title="HD Slow Mode: cleaner audio at slow speeds"><span class="hdk-glow"></span><span class="hdk-cap" data-ink="317773"><b>HD</b><i></i><s>SLOW</s></span><span class="ping" id="hdPing"></span></button><div class="ph-util"><button type="button" class="ico" id="setBtn" data-ink="222745" aria-label="Settings" aria-expanded="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="8" cy="8" r="5.6" stroke-width="2.3" stroke-dasharray="2 2.4"></circle><circle cx="8" cy="8" r="4" stroke-width="1.5"></circle><circle cx="8" cy="8" r="1.5" stroke-width="1.3"></circle></svg></button><button type="button" class="ico faq" id="faqBtn" data-ink="230664" aria-label="Help and FAQ" aria-controls="faqPage" aria-expanded="false">?</button></div></footer><div class="ph-base" data-ink="16852" aria-hidden="true"></div><svg class="ph-ripdefs" width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true"><defs><radialGradient id="phRipO"><stop offset="0" stop-color="#FFF6EA"></stop><stop offset=".35" stop-color="#FFB06A" stop-opacity=".9"></stop><stop offset="1" stop-color="#FF7A1A" stop-opacity="0"></stop></radialGradient><radialGradient id="phRipB"><stop offset="0" stop-color="#F6FBFF"></stop><stop offset=".35" stop-color="#8CCBFF" stop-opacity=".9"></stop><stop offset="1" stop-color="#2D8FFF" stop-opacity="0"></stop></radialGradient></defs></svg></section></div>
+      <p class="dock-cap"><span class="lmp on"><i></i>Live</span>This is the real panel, running in your browser.</p>
+      <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <!-- FEATURES ------------------------------------------------------------- -->
-  <section class="wrap" id="features" data-sweep style="position:relative;padding-top:60px;padding-bottom:80px;">
-    <div class="sweep"></div>
-    <div class="reveal" data-delay="0" style="margin-bottom:44px;">
-      <div class="eyebrow" style="color:var(--blue);margin-bottom:14px;">// The Flight Deck</div>
-      <h2 class="h2">Every system a practicing musician needs</h2>
-      <p style="font-weight:500;font-size:18px;line-height:1.5;color:var(--text-2);margin:0;max-width:680px;">Practice Hero lives in a panel beside the video — every tool one click away, <strong style="color:#fff;">no tab switching, no separate apps.</strong></p>
+<section class="band" id="watch" aria-labelledby="watch-h">
+  <div class="wrap watch">
+    <div class="watch-copy">
+      <div class="strip" data-ik="plate" data-ink="52021"><span class="st-t">Transmission</span><span class="ro">Video</span></div>
+      <h2 id="watch-h">See it in action</h2>
+      <p>A short tour of Practice Hero at work: looping a tricky part, slowing it down and building it back up to full speed.</p>
+      
     </div>
-    <div class="grid-3">
-      <div class="card reveal" data-delay="0"><span class="tier">Hero · Pro</span><h3>Speed Ladder</h3><p>Loop a section and let it auto-climb from slow to full speed — +5% every few laps, with hold control when you hit a wall. The fastest way from “almost” to “nailed it.”</p></div>
-      <div class="card reveal" data-delay="1"><span class="tier">Free</span><h3>A/B Looping</h3><p>Mark the lick, the solo, the eight bars that are fighting back — and drill them on repeat with frame-tight loop points.</p></div>
-      <div class="card reveal" data-delay="2"><span class="tier">Free</span><h3>Pitch Shift</h3><p>Real-time pitch shifting with fine-tune cents — match your tuning, drop a half step, or transpose entirely without touching playback speed.</p></div>
-      <div class="card reveal" data-delay="3"><span class="tier">Free</span><h3>Speed Control</h3><p>25% to 400% playback while the pitch stays true. Slow the impossible run down until it isn’t.</p></div>
-      <div class="card reveal" data-delay="4"><span class="tier">Free + Pro</span><h3>Metronome</h3><p>Auto BPM detection, four click sounds, and — with Pro — odd time signatures and subdivisions for when the song doesn’t play in 4/4.</p></div>
-      <div class="card reveal" data-delay="5"><span class="tier">Pro</span><h3>Loops, Stats &amp; Snapshots</h3><p>Save and name your loops, snapshot whole practice setups, track session stats and notes. Close the browser — your practice room is still there tomorrow.</p></div>
+    <div class="screen" id="video" data-yt="b4K9s_J3uSo" data-ik="frame" data-ink="52022">
+      <img class="screen-crest" src="img/crest.png" alt="" width="72" height="72">
+      <p class="screen-t">Practice Hero <span>in action</span></p>
+      <button class="play" type="button" id="playBtn" aria-label="Play the video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></button>
     </div>
-  </section>
+  </div>
+</section>
 
-  <!-- PRICING -------------------------------------------------------------- -->
-  <section class="wrap" id="pricing" data-sweep style="position:relative;padding-top:60px;padding-bottom:80px;">
-    <div class="sweep"></div>
-    <div class="reveal" data-delay="0" style="text-align:center;margin-bottom:44px;">
-      <div class="eyebrow" style="color:var(--orange);margin-bottom:14px;">// Go Pro</div>
-      <h2 class="h2">Simple pricing. No tricks.</h2>
-      <p style="font-weight:500;font-size:18px;line-height:1.5;color:var(--text-2);margin:0 auto;max-width:640px;">The free tier is genuinely useful, forever. Pro unlocks the full flight deck — <strong style="color:#fff;">and every plan includes every Pro feature.</strong></p>
+<section class="band" id="features" aria-labelledby="feat-h">
+  <div class="wrap">
+    <div class="strip" data-ik="plate" data-ink="52031"><span class="st-t">Flight deck</span><span class="ro">11 systems</span></div>
+    <div class="sec-head">
+      <h2 id="feat-h">Every tool in one panel, right beside the video.</h2>
+      <p>No tab switching and no second app. In November the panel was rebuilt from the hull up, with a live window and eight languages. Everything below is shown exactly as it looks in the app.</p>
     </div>
-    <div class="grid-3" style="align-items:start;">
-      <div class="plan reveal" data-delay="0"><div class="pname">Monthly</div><div class="price">$3.99</div><div class="unit">per month</div><ul><li>Every Pro feature</li><li>Cancel anytime</li><li>3 devices per license</li></ul><a class="plan-cta" href="https://buy.polar.sh/polar_cl_6WG6qN1HNKDVVCeSDWH4Z2rG889cBXXxZFGpe1Nr8qG" target="_blank" rel="noopener">Get Monthly</a><p class="note">Billed monthly via Polar</p></div>
-      <div class="plan best reveal" data-delay="1"><div class="badge">BEST VALUE</div><div class="pname">Annual</div><div class="price">$19.99</div><div class="unit">per year — under $1.70/mo</div><ul><li>Every Pro feature</li><li>Save 58% vs monthly</li><li>3 devices per license</li></ul><a class="plan-cta" href="https://buy.polar.sh/polar_cl_6WG6qN1HNKDVVCeSDWH4Z2rG889cBXXxZFGpe1Nr8qG" target="_blank" rel="noopener">Get Annual</a><p class="note">Billed yearly via Polar</p></div>
-      <div class="plan reveal" data-delay="2"><div class="pname">Lifetime</div><div class="price">$29.99</div><div class="unit">one payment, forever</div><ul><li>Every Pro feature, for good</li><li>Founding rate — first 100 licenses</li><li>3 devices per license</li></ul><a class="plan-cta" href="https://buy.polar.sh/polar_cl_6WG6qN1HNKDVVCeSDWH4Z2rG889cBXXxZFGpe1Nr8qG" target="_blank" rel="noopener">Get Lifetime</a><p class="note">Price rises to $39.99 after founding run</p></div>
+
+    <div class="mods">
+      <article class="plate fcard" data-ik="plate" data-ink="52041">
+        <div class="fc-hd"><h3>Loop Markers</h3><span class="chip free">Free</span></div>
+        <div class="bay fc-shot"><img src="img/mod-loop.webp" alt="The Loop Markers module with A at 0:42.00, B at 0:46.11 and the loop timeline" width="258" height="278" loading="lazy"></div>
+        <p>Press SET for A where the part starts and again for B where it ends. Drag a flag or type an exact time, and once both are set the timeline zooms into your loop.</p>
+      </article>
+      <article class="plate fcard" data-ik="plate" data-ink="52042">
+        <div class="fc-hd"><h3>Speed Ladder</h3><span class="chip pro">PRO</span></div>
+        <div class="bay fc-shot"><img src="img/mod-ladder.webp" alt="The Speed Ladder running at 90 percent, on its way to 100" width="258" height="368" loading="lazy"></div>
+        <p>LOOP mode plays your A–B loop and raises the speed after each set of laps. METRO mode runs on its own and raises the metronome instead. Hold any rung you need to drill.</p>
+      </article>
+      <article class="plate fcard" data-ik="plate" data-ink="52043">
+        <div class="fc-hd"><h3>Playback Speed</h3><span class="chip free">Free</span></div>
+        <div class="bay fc-shot"><img src="img/mod-speed.webp" alt="The Playback Speed module at 100 percent, with presets from 50 to 125" width="258" height="171" loading="lazy"></div>
+        <p>From 25% to 400%, and the key stays put. Slow the impossible run down until it isn't.</p>
+        <div class="fc-sub"><img src="img/hd-key.webp" alt="The HD SLOW key, lit orange" width="68" height="54" loading="lazy"><p><b>HD SLOW</b> <span class="chip new">New</span> <span class="chip free">Free</span><br>Way-slow playback can turn smeary. HD SLOW keeps the notes clean so you still hear every detail.</p></div>
+      </article>
+      <article class="plate fcard" data-ik="plate" data-ink="52044">
+        <div class="fc-hd"><h3>Transpose</h3><span class="chip free">Free</span></div>
+        <div class="bay fc-shot"><img src="img/mod-pitch.webp" alt="The Transpose module in the original key, with fine tune in cents" width="258" height="218" loading="lazy"></div>
+        <p>Half steps up to an octave either way, plus fine tune in cents. Match a capo, play in a new key, or fix a recording that's a little sharp.</p>
+      </article>
+      <article class="plate fcard" data-ik="plate" data-ink="52045">
+        <div class="fc-hd"><h3>Metronome</h3><span class="chip free">Free</span><span class="chip pro">+ PRO</span></div>
+        <div class="bay fc-shot"><img src="img/mod-met.webp" alt="The Metronome at 120 BPM in 4/4, with DETECT BPM" width="258" height="208" loading="lazy"></div>
+        <p>Set the tempo with the arrows, type it, or press DETECT BPM to read the song's tempo. Four click sounds and volume are free; PRO adds more time signatures and subdivisions.</p>
+      </article>
+      <article class="plate fcard" data-ik="plate" data-ink="52046">
+        <div class="fc-hd"><h3>Sessions & stats</h3><span class="chip pro">PRO</span></div>
+        <div class="bay fc-shot"><img src="img/mod-session.webp" alt="The Session module with today's minutes, laps and loops, History and Session Library" width="258" height="279" loading="lazy"></div>
+        <p>SAVE SESSION keeps a video's loop points, speed, key and ladder setup for next time, and the Loop Library keeps your named loops. History is free; stats and notes are PRO.</p>
+      </article>
     </div>
-    <p class="reveal" data-delay="3" style="text-align:center;font-weight:500;font-size:16px;color:var(--text-2);margin:34px auto 0;max-width:680px;"><strong style="color:#fff;">Not ready?</strong> The free tier includes pitch shift, speed control, basic looping, auto-BPM metronome — plus a free taste of Pro every day.</p>
-  </section>
 
-  <!-- HOW IT WORKS --------------------------------------------------------- -->
-  <section class="wrap" id="how" data-sweep style="position:relative;padding-top:60px;padding-bottom:80px;">
-    <div class="sweep"></div>
-    <div class="reveal" data-delay="0" style="text-align:center;margin-bottom:44px;">
-      <div class="eyebrow" style="color:var(--blue);margin-bottom:14px;">// Preflight</div>
-      <h2 class="h2">Online in under a minute</h2>
-      <p style="font-weight:500;font-size:18px;line-height:1.5;color:var(--text-2);margin:0 auto;max-width:600px;">No account. No setup wizard. Your practice rig comes online the moment you open a video.</p>
+    <div class="minis">
+      <article class="plate fmini" data-ik="plate" data-ink="52051">
+        <div class="fc-hd"><h3>Keyboard shortcuts</h3><span class="chip new">New</span><span class="chip free">Free</span></div>
+        <div class="bay keys-pic" aria-hidden="true"><kbd>L</kbd><kbd>]</kbd><kbd>[</kbd><kbd>M</kbd><kbd>P</kbd></div>
+        <p>Give any of 15 controls its own key: play the loop, step the speed, show or hide a module. They work while the panel is tucked away, too.</p>
+      </article>
+      <article class="plate fmini" data-ik="plate" data-ink="52052">
+        <div class="fc-hd"><h3>Eight languages</h3><span class="chip new">New</span><span class="chip free">Free</span></div>
+        <div class="bay langs-pic" lang="mul"><span>English</span><span lang="de">Deutsch</span><span lang="es">Español</span><span lang="fr">Français</span><span lang="ru">Русский</span><span lang="ja">日本語</span><span lang="ko">한국어</span><span lang="zh-Hans">简体中文</span></div>
+        <p>The panel follows your browser's language. Pick another in Settings › Display and it switches on the spot.</p>
+      </article>
+      <article class="plate fmini" data-ik="plate" data-ink="52053">
+        <div class="fc-hd"><h3>Your panel, your way</h3><span class="chip new">New</span><span class="chip free">Free</span></div>
+        <div class="bay size-pic" aria-hidden="true"><i style="--s:1">1×</i><i style="--s:1.25">1.25×</i><i style="--s:1.5">1.5×</i></div>
+        <p>Drag modules into the order you practice in, and choose a panel size of 1×, 1.25× or 1.5× in Settings.</p>
+      </article>
+      <article class="plate fmini" data-ik="plate" data-ink="52054">
+        <div class="fc-hd"><h3>The window</h3><span class="chip new">New</span></div>
+        <div class="bay win-pic"><img src="img/window-jump.webp" alt="The panel's window at the jump to light speed" width="256" height="53" loading="lazy"></div>
+        <p>A ship flies through the panel's window while you play. The Speed Ladder is its throttle: hit your target and it jumps to light speed.</p>
+      </article>
     </div>
-    <div class="grid-3">
-      <div class="card reveal" data-delay="0" style="border-left:none;"><div style="font-family:'Orbitron',sans-serif;font-weight:900;font-size:34px;color:var(--blue);text-shadow:0 0 22px rgba(30,144,255,.5);margin-bottom:16px;">1</div><h3>Add to Chrome</h3><p>One click from the Chrome Web Store. Free, no sign-up, no card.</p></div>
-      <div class="card reveal" data-delay="1" style="border-left:none;"><div style="font-family:'Orbitron',sans-serif;font-weight:900;font-size:34px;color:var(--blue);text-shadow:0 0 22px rgba(30,144,255,.5);margin-bottom:16px;">2</div><h3>Open any YouTube video</h3><p>The Practice Hero panel docks beside the player — loops, pitch, speed, metronome, all live.</p></div>
-      <div class="card reveal" data-delay="2" style="border-left:none;"><div style="font-family:'Orbitron',sans-serif;font-weight:900;font-size:34px;color:var(--blue);text-shadow:0 0 22px rgba(30,144,255,.5);margin-bottom:16px;">3</div><h3>Put in the reps</h3><p>Loop it, slow it, ladder it up to full speed. The song doesn’t stand a chance.</p></div>
+  </div>
+</section>
+
+<section class="band" id="pro" aria-labelledby="pro-h">
+  <div class="wrap">
+    <div class="strip" data-ik="plate" data-ink="52061"><span class="st-t">Go PRO</span><span class="ro">From $3.99</span></div>
+    <div class="sec-head">
+      <h2 id="pro-h">Simple pricing. No tricks.</h2>
+      <p>The free tier is useful forever. PRO turns on every system with no daily timer, and every plan includes all of it.</p>
     </div>
-  </section>
-
-  <!-- FAQ ------------------------------------------------------------------ -->
-  <section id="faq" data-sweep style="position:relative;max-width:880px;margin:0 auto;padding:60px 32px 80px;">
-    <div class="sweep"></div>
-    <div class="reveal" data-delay="0" style="text-align:center;margin-bottom:40px;">
-      <div class="eyebrow" style="color:var(--blue);margin-bottom:14px;">// Comms</div>
-      <h2 class="h2" style="margin:0;">Questions, answered</h2>
+    <div class="plans">
+      <article class="plate plan" data-ik="plate" data-ink="52071">
+        <h3>Monthly</h3>
+        <p class="price"><b>$3.99</b><span>per month</span></p>
+        <ul><li>Every PRO feature</li><li>Cancel anytime</li><li>3 devices per license</li></ul>
+        <a class="key wide" data-ik="key" data-ink="52072" href="https://buy.polar.sh/polar_cl_6WG6qN1HNKDVVCeSDWH4Z2rG889cBXXxZFGpe1Nr8qG" rel="noopener">Get Monthly</a>
+        <p class="bill">Billed monthly through Polar</p>
+      </article>
+      <article class="plate plan best" data-ik="plate" data-ink="52073">
+        <img class="plan-badge" src="art/pro-badge.svg" alt="" width="132" height="64">
+        <p class="plan-tag">Best value</p>
+        <h3>Annual</h3>
+        <p class="price"><b>$19.99</b><span>per year, under $1.70 a month</span></p>
+        <ul><li>Every PRO feature</li><li>Save 58% against monthly</li><li>3 devices per license</li></ul>
+        <a class="key prim wide" data-ik="key" data-ink="52074" href="https://buy.polar.sh/polar_cl_6WG6qN1HNKDVVCeSDWH4Z2rG889cBXXxZFGpe1Nr8qG" rel="noopener">Get Annual</a>
+        <p class="bill">Billed yearly through Polar</p>
+      </article>
+      <article class="plate plan" data-ik="plate" data-ink="52075">
+        <h3>Lifetime</h3>
+        <p class="price"><b>$29.99</b><span>one payment, for good</span></p>
+        <ul><li>Every PRO feature, forever</li><li>Founding rate for the first 100 licenses</li><li>3 devices per license</li></ul>
+        <a class="key wide" data-ik="key" data-ink="52076" href="https://buy.polar.sh/polar_cl_6WG6qN1HNKDVVCeSDWH4Z2rG889cBXXxZFGpe1Nr8qG" rel="noopener">Get Lifetime</a>
+        <p class="bill">Rises to $39.99 after the founding run</p>
+      </article>
     </div>
-    <div style="display:flex;flex-direction:column;gap:14px;">
-      <div class="faq-item reveal" data-delay="0"><h3>Does slowing down change the pitch?</h3><p>No — speed and pitch are fully independent. Slow a solo to 50% and it stays in the original key. Shift the pitch and the tempo doesn’t move. That’s the core engineering Practice Hero is built on.</p></div>
-      <div class="faq-item reveal" data-delay="1"><h3>What’s actually free?</h3><p>Pitch shift with fine-tune cents, speed control from 25–400%, basic A/B looping, auto BPM detection, a 4/4 metronome, and drag-and-drop panel customization — free forever, no account. You also get a daily free window of the Pro features to try them on your own material.</p></div>
-      <div class="faq-item reveal" data-delay="2"><h3>What does Pro add?</h3><p>Speed Ladder training, a Loop Library (save and name your loops), Session Snapshots, practice stats and notes, and odd time signatures and subdivisions on the metronome.</p></div>
-      <div class="faq-item reveal" data-delay="3"><h3>How does the license work?</h3><p>After checkout you get a license key by email. Paste it into Practice Hero’s settings, hit ACTIVATE, and Pro unlocks instantly. One key works on up to 3 devices.</p></div>
-      <div class="faq-item reveal" data-delay="4"><h3>Does it work on every YouTube video?</h3><p>Yes — lessons, live shows, backing tracks, that one bootleg with the weird tuning. If YouTube plays it, you can practice with it.</p></div>
-      <div class="faq-item reveal" data-delay="5"><h3>Who builds this?</h3><p>One independent developer who got tired of scrubbing YouTube timelines mid-practice. Practice Hero is built by a player, for players — support goes straight to a human at practice.heroix@gmail.com.</p></div>
+    <div class="plate incl" data-ik="plate" data-ink="52081">
+      <div class="incl-col">
+        <h3><span class="chip free">Free</span> forever, no account</h3>
+        <ul class="ticks"><li>Speed 25–400%</li><li>HD SLOW</li><li>Transpose</li><li>A/B looping</li><li>BPM detect</li><li>Metronome</li><li>Click sounds</li><li>History</li><li>Hotkeys</li><li>Module layout</li></ul>
+      </div>
+      <div class="incl-col">
+        <h3><span class="chip pro">PRO</span> turns on</h3>
+        <ul class="ticks pro"><li>Loop Library</li><li>Speed Ladder</li><li>More time signatures</li><li>Subdivisions</li><li>Session Library</li><li>Stats & notes</li></ul>
+        <p class="trial"><b>Try PRO on your own songs:</b> you get 10 minutes of it free every day. When they're used up, PRO waits until midnight, everything you saved is kept, and the free tools keep working.</p>
+      </div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <!-- FINAL CTA ------------------------------------------------------------ -->
-  <section data-sweep style="position:relative;max-width:880px;margin:0 auto;padding:40px 32px 96px;text-align:center;">
-    <div class="sweep" style="background:linear-gradient(to bottom, transparent 44%, rgba(255,106,0,.3) 50%, transparent 56%);background-size:100% 220%;background-repeat:no-repeat;"></div>
-    <div class="reveal" data-delay="0">
-      <div class="eyebrow" style="color:var(--orange);margin-bottom:14px;">// Cleared For Takeoff</div>
-      <h2 style="font-family:'Orbitron',sans-serif;font-weight:900;font-size:clamp(28px,7vw,44px);line-height:1.08;margin:0 0 16px;">Welcome aboard, <span style="color:var(--orange);text-shadow:0 0 28px rgba(255,106,0,.55);">star pilot</span></h2>
-      <p style="font-weight:500;font-size:18px;color:var(--text-2);margin:0 0 30px;">Your practice rig is ready to come online. The first lap is free.</p>
-      <a class="btn-primary" href="https://chromewebstore.google.com/detail/practice-hero/lbagdnjnhfmabanbjohcbidebpllhnia" target="_blank" rel="noopener" style="display:inline-block;font-size:16px;padding:18px 34px;border-radius:10px;">+ Add to Chrome — Free</a>
+<section class="band" id="how" aria-labelledby="how-h">
+  <div class="wrap">
+    <div class="strip" data-ik="plate" data-ink="52091"><span class="st-t">Preflight</span><span class="ro">Under a minute</span></div>
+    <div class="sec-head"><h2 id="how-h">Online in under a minute.</h2><p>No account and no setup wizard. Your practice rig comes online the moment you open a video.</p></div>
+    <ol class="route">
+      <li class="plate stop" data-ik="plate" data-ink="52092"><span class="lmp on"><i></i>Step one</span><h3>Add to Chrome</h3><p>Free from the Chrome Web Store. No sign-up, no card.</p></li>
+      <li class="plate stop" data-ik="plate" data-ink="52093"><span class="lmp on"><i></i>Step two</span><h3>Open any YouTube video</h3><p>The panel docks beside the player: loops, speed, key and metronome, all live.</p></li>
+      <li class="plate stop" data-ik="plate" data-ink="52094"><span class="lmp on"><i></i>Step three</span><h3>Put in the reps</h3><p>Loop it, slow it, ladder it up to full speed. The song doesn't stand a chance.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band" id="next" aria-labelledby="next-h">
+  <div class="wrap">
+    <div class="strip" data-ik="plate" data-ink="52101"><span class="st-t">Flight plan</span><span class="ro">2027</span></div>
+    <div class="sec-head"><h2 id="next-h">Coming in 2027</h2><p>What's being built next. Plans can shift, but this is the course.</p></div>
+    <div class="plan27">
+      <article class="plate soon" data-ik="plate" data-ink="52111">
+        <div class="fc-hd"><h3>Gap Trainer</h3><span class="chip pro">PRO</span></div>
+        <div class="bay gap-pic" aria-hidden="true"><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i><i></i></div>
+        <p>Your loop takes turns between passes you hear and passes that go silent, while the video keeps rolling. You carry the part through the gaps on your own.</p>
+        <span class="lmp hold"><i></i>In the hangar</span>
+      </article>
+      <article class="plate soon" data-ik="plate" data-ink="52112">
+        <div class="fc-hd"><h3>Progressive Loop Builder</h3><span class="chip pro">PRO</span></div>
+        <div class="bay grow-pic" aria-hidden="true"><i style="--w:28%"></i><i style="--w:46%"></i><i style="--w:64%"></i><i style="--w:82%"></i><i style="--w:100%"></i></div>
+        <p>Start with a small piece of a saved loop. After each set of reps it grows by a few seconds, until you're playing the whole thing.</p>
+        <span class="lmp hold"><i></i>In the hangar</span>
+      </article>
+      <article class="plate soon" data-ik="plate" data-ink="52113">
+        <div class="fc-hd"><h3>Star Pilot Achievements</h3></div>
+        <div class="bay ach-pic" aria-hidden="true"><i></i><i></i><i></i><i></i><i class="big"></i></div>
+        <p>Badges you earn through real practice, kept in your Pilot's Log, with the hardest one saved for true star pilots.</p>
+        <span class="lmp hold"><i></i>In the hangar</span>
+      </article>
     </div>
-  </section>
+  </div>
+</section>
 
-  <!-- FOOTER --------------------------------------------------------------- -->
-  <footer class="wrap" style="border-top:1px solid rgba(30,144,255,.12);padding-top:30px;padding-bottom:30px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;">
-    <span style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.1em;color:var(--text-3);">PRACTICE HERO · PRACTICE SYSTEM FOR YOUTUBE</span>
-    <div style="display:flex;gap:22px;">
-      <a href="https://dhoeyix-pixel.github.io/practicehero-activate/" style="font-weight:500;font-size:14px;color:var(--text-2);">Activation Guide</a>
-      <a href="https://dhoeyix-pixel.github.io/practicehero-privacy" style="font-weight:500;font-size:14px;color:var(--text-2);">Privacy</a>
-      <a href="https://dhoeyix-pixel.github.io/practicehero-terms" style="font-weight:500;font-size:14px;color:var(--text-2);">Terms</a>
-      <a href="mailto:practice.heroix@gmail.com" style="font-weight:500;font-size:14px;color:var(--text-2);">Contact</a>
+<section class="band" id="faq" aria-labelledby="faq-h">
+  <div class="wrap">
+    <div class="strip" data-ik="plate" data-ink="52121"><span class="st-t">Comms</span><span class="ro">10 questions</span></div>
+    <div class="sec-head"><h2 id="faq-h">Questions, answered</h2></div>
+    <div class="qa">
+      <div class="plate q" data-ik="plate" data-ink="52131"><h3>Does slowing down change the pitch?</h3><p>No. Speed and pitch are independent, so a song stays in its key at any speed. For very slow speeds, turn on HD SLOW for cleaner sound. To change the key on purpose, use Transpose.</p></div>
+      <div class="plate q" data-ik="plate" data-ink="52132"><h3>What's actually free?</h3><p>Speed from 25% to 400%, HD SLOW, Transpose, A/B looping, BPM detect, the metronome with its click sounds, History, keyboard shortcuts and your module layout. Free forever, no account.</p></div>
+      <div class="plate q" data-ik="plate" data-ink="52133"><h3>What does PRO add?</h3><p>The Speed Ladder in both its modes, the Loop Library, the Session Library, stats and notes, and more time signatures and subdivisions on the metronome.</p></div>
+      <div class="plate q" data-ik="plate" data-ink="52134"><h3>Can I try PRO first?</h3><p>Yes. You get 10 minutes of PRO free every day. When they're used up, the PRO features lock until midnight, everything you saved is kept, and the rest keeps working.</p></div>
+      <div class="plate q" data-ik="plate" data-ink="52135"><h3>How does the license work?</h3><p>After checkout you get a license key by email. Paste it into Practice Hero's settings, press ACTIVATE, and PRO unlocks right away. One key works on up to 3 devices. The <a href="https://dhoeyix-pixel.github.io/practicehero-activate/" rel="noopener">activation guide</a> walks you through it.</p></div>
+      <div class="plate q" data-ik="plate" data-ink="52136"><h3>Can I use keyboard shortcuts?</h3><p>Yes. In Settings, open the console and give any of 15 controls its own key. They keep working while the panel is tucked away.</p></div>
+      <div class="plate q" data-ik="plate" data-ink="52137"><h3>What languages does it speak?</h3><p>Eight: English, Deutsch, Español, Français, Русский, 日本語, 한국어 and 简体中文. It follows your browser's language, and you can switch in Settings › Display without reloading.</p></div>
+      <div class="plate q" data-ik="plate" data-ink="52138"><h3>Does it work on every YouTube video?</h3><p>Yes: lessons, live shows, backing tracks, that one bootleg with the weird tuning. If YouTube plays it, you can practice with it.</p></div>
+      <div class="plate q" data-ik="plate" data-ink="52139"><h3>Who builds this?</h3><p>One independent developer who got tired of scrubbing YouTube timelines mid-practice. Practice Hero is built by a player, for players, and support goes straight to him at <span class="mail">practice.heroix@gmail.com</span>.</p></div>
+      <div class="plate q" data-ik="plate" data-ink="52140"><h3>Where are my loops and sessions saved?</h3><p>Right in your own browser, on your computer: loops, sessions, stats, notes and settings. The <a href="https://dhoeyix-pixel.github.io/practicehero-privacy" rel="noopener">privacy policy</a> has the details.</p></div>
     </div>
-  </footer>
+  </div>
+</section>
 
-<script>
-(function(){
-  var toggle = document.getElementById('navToggle'), links = document.getElementById('navlinks');
-  if(!toggle || !links) return;
-  toggle.addEventListener('click', function(){
-    var open = links.classList.toggle('open');
-    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-  });
-  links.querySelectorAll('a').forEach(function(a){
-    a.addEventListener('click', function(){
-      links.classList.remove('open');
-      toggle.setAttribute('aria-expanded','false');
-    });
-  });
-})();
-</script>
-<script>
-/* =========================================================================
-   MOTION JS  ·  reveal-on-scroll (staggered) + section sweep + bg parallax
-   Plain vanilla — no dependencies. Port as-is or adapt to the framework.
-   ========================================================================= */
-(function(){
-  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var STAGGER = 110;   // ms — matches --reveal-stagger (Balanced)
-  var PARALLAX = 0.08; // matches --parallax (Balanced)
+<section class="band" id="go" aria-labelledby="go-h">
+  <div class="wrap">
+    <div class="plate final" data-ik="frame" data-ink="52141">
+      <img src="img/crest.png" alt="" width="64" height="64">
+      <h2 id="go-h">Welcome aboard, star pilot.</h2>
+      <p>Your practice rig is ready to come online. The first lap is free.</p>
+      <a class="key prim big" data-ik="key" data-ink="52142" href="https://chromewebstore.google.com/detail/practice-hero/lbagdnjnhfmabanbjohcbidebpllhnia" rel="noopener">Add to Chrome, free</a>
+    </div>
+  </div>
+</section>
+</main>
 
-  var items = [].slice.call(document.querySelectorAll('.reveal'));
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div class="foot-brand"><img src="img/crest.png" alt="" width="28" height="28"><span class="word"><b>PRACTICE</b> <i>HERO</i></span><span class="foot-line">Practice system for YouTube, built by one player.</span></div>
+    <div class="foot-links">
+      <a href="https://chromewebstore.google.com/detail/practice-hero/lbagdnjnhfmabanbjohcbidebpllhnia" rel="noopener">Chrome Web Store</a>
+      <a href="https://dhoeyix-pixel.github.io/practicehero-activate/" rel="noopener">Activation guide</a>
+      <a href="https://dhoeyix-pixel.github.io/practicehero-privacy" rel="noopener">Privacy</a>
+      <a href="https://dhoeyix-pixel.github.io/practicehero-terms" rel="noopener">Terms</a>
+    </div>
+    <p class="foot-mail">Contact: <a href="mailto:practice.heroix@gmail.com">practice.heroix@gmail.com</a></p>
+    <p class="foot-c">© 2026 Practice Hero</p>
+  </div>
+</footer>
 
-  function show(el){
-    if (el.classList.contains('is-visible')) return;
-    var d = parseInt(el.getAttribute('data-delay') || '0', 10);
-    el.style.transitionDelay = (d * STAGGER) + 'ms';
-    el.classList.add('is-visible');
-  }
-
-  if (reduce){
-    items.forEach(function(el){ el.classList.add('is-visible'); });
-  } else {
-    // reveal anything already on-screen immediately, observe the rest
-    var io = new IntersectionObserver(function(entries){
-      entries.forEach(function(e){ if (e.isIntersecting){ show(e.target); io.unobserve(e.target); } });
-    }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
-    items.forEach(function(el){ io.observe(el); });
-
-    // one-shot scanline sweep when each section enters
-    var so = new IntersectionObserver(function(entries){
-      entries.forEach(function(e){
-        if (e.isIntersecting){
-          var band = e.target.querySelector(':scope > .sweep');
-          if (band) band.classList.add('run');
-          so.unobserve(e.target);
-        }
-      });
-    }, { threshold: 0 });
-    [].slice.call(document.querySelectorAll('[data-sweep]')).forEach(function(s){ so.observe(s); });
-
-    // subtle parallax drift on the background texture
-    var bg = document.getElementById('bgLayer'), ticking = false;
-    window.addEventListener('scroll', function(){
-      if (ticking) return; ticking = true;
-      requestAnimationFrame(function(){
-        if (bg) bg.style.transform = 'translate3d(0,' + (window.scrollY * PARALLAX).toFixed(1) + 'px,0)';
-        ticking = false;
-      });
-    }, { passive:true });
-  }
-})();
-</script>
-<script>
-/* =========================================================================
-   SPEED LADDER DEMO  ·  faithful to the real module's logic
-   climbs from START to TARGET by STEP each time the lap count fills.
-   HOLD pauses the climb · STOP resets · HEAR IT plays riff.mp3 (when present)
-   ========================================================================= */
-(function(){
-  var START=80, TARGET=100, STEP=10, LAPS=1, DEFAULT_DUR=17.45;
-  var cur=START, lap=1, held=false, done=false, playing=false;
-  var dur=DEFAULT_DUR, lapStart=0, raf=null, doneT=null;
-  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  var read=document.getElementById('slRead'),
-      fill=document.getElementById('slFill'),
-      lapEl=document.getElementById('slLap'),
-      state=document.getElementById('slState'),
-      rangeEl=document.getElementById('slRange'),
-      hold=document.getElementById('slHold'),
-      stop=document.getElementById('slStop'),
-      hear=document.getElementById('slHear'),
-      audio=document.getElementById('slAudio');
-  if(!read) return;
-  rangeEl.textContent = START+'% \u2192 '+TARGET+'%';
-
-  if(audio){
-    try{ audio.preservesPitch=audio.mozPreservesPitch=audio.webkitPreservesPitch=true; }catch(e){}
-    audio.loop=false;
-    audio.addEventListener('loadedmetadata', function(){
-      if(audio.duration && isFinite(audio.duration) && audio.duration>0) dur=audio.duration;
-    });
-  }
-
-  // real time for ONE pass of the riff at the current rung, e.g. 17.45s / 0.8 at 80%
-  function lapMs(){ return (dur / (cur/100)) * 1000; }
-  function syncRate(){ if(audio){ try{ audio.playbackRate = cur/100; }catch(e){} } }
-
-  function render(){
-    read.textContent = cur+'%';
-    lapEl.textContent = 'LAP '+lap+' / '+LAPS;
-    read.className = 'sl-read'+(done?' done':'');
-    fill.className = 'sl-fill'+(done?' done':'');
-    state.className = 'sl-state'+(done?' done':(held?' held':''));
-    state.textContent = done?'TARGET \u2713':(held?'HELD':'RUNNING');
-    syncRate();
-  }
-
-  // advance one rung after a completed lap; loop the demo forever at the top
-  function climb(){
-    if(lap < LAPS){ lap++; return; }
-    lap = 1;
-    if(cur >= TARGET){
-      done = true; render();
-      if(audio){ try{ audio.pause(); }catch(e){} }
-      doneT = setTimeout(function(){
-        doneT=null; done=false; cur=START; lap=1; lapStart=performance.now();
-        if(playing && audio){ try{ audio.currentTime=0; audio.playbackRate=cur/100; audio.play().catch(function(){}); }catch(e){} }
-        render();
-      }, 1600);
-      return;
-    }
-    cur = Math.min(TARGET, cur + STEP);
-  }
-
-  // master clock: the bar fills across one real lap, then the ladder climbs
-  function frame(now){
-    raf = requestAnimationFrame(frame);
-    if(reduce || done) return;
-    var prog = (now - lapStart) / lapMs();
-    if(prog >= 1){
-      lapStart = now;
-      if(!held){ climb(); }
-      if(playing && audio && !done){ try{ audio.currentTime=0; audio.playbackRate=cur/100; }catch(e){} }
-      render();
-      prog = 0;
-    }
-    fill.style.width = (Math.max(0,Math.min(1,prog))*100).toFixed(2)+'%';
-  }
-  function run(){ lapStart = performance.now(); if(!raf && !reduce){ raf = requestAnimationFrame(frame); } }
-
-  function toggleHold(){
-    held=!held;
-    if(held){ hold.innerHTML='\u25B8 RESUME'; hold.className='sl-btn sl-resume'; }
-    else    { hold.innerHTML='\u23F8 HOLD';   hold.className='sl-btn sl-hold'; }
-    render();   // riff keeps looping at the current speed while held; it just stops climbing
-  }
-
-  // STOP: stop the riff and snap the ladder back to 80% (demo keeps running silently)
-  function stopAll(){
-    if(doneT){ clearTimeout(doneT); doneT=null; }
-    playing=false;
-    if(audio){ try{ audio.pause(); audio.currentTime=0; }catch(e){} }
-    hear.innerHTML='\uD83D\uDD0A HEAR IT';
-    cur=START; lap=1; held=false; done=false; lapStart=performance.now();
-    hold.innerHTML='\u23F8 HOLD'; hold.className='sl-btn sl-hold';
-    fill.style.width='0%'; render();
-  }
-
-  // HEAR IT: play the riff from 80%, one full pass per rung, climbing in time with the audio
-  function hearIt(){
-    if(!audio) return;
-    if(!playing){
-      if(doneT){ clearTimeout(doneT); doneT=null; }
-      playing=true;
-      cur=START; lap=1; held=false; done=false; lapStart=performance.now();
-      hold.innerHTML='\u23F8 HOLD'; hold.className='sl-btn sl-hold';
-      try{ audio.preservesPitch=audio.mozPreservesPitch=audio.webkitPreservesPitch=true; }catch(e){}
-      audio.muted=false; audio.currentTime=0; audio.playbackRate=cur/100;
-      var p=audio.play();
-      render();
-      if(p && p.then){ p.then(function(){ hear.innerHTML='\uD83D\uDD07 MUTE'; }).catch(function(){ playing=false; hear.innerHTML='\uD83D\uDD0A HEAR IT'; }); }
-      else { hear.innerHTML='\uD83D\uDD07 MUTE'; }
-    } else {
-      playing=false; try{ audio.pause(); }catch(e){}
-      hear.innerHTML='\uD83D\uDD0A HEAR IT';
-    }
-  }
-
-  hold.addEventListener('click', toggleHold);
-  stop.addEventListener('click', stopAll);
-  hear.addEventListener('click', hearIt);
-  [hold,stop,hear].forEach(function(b){
-    b.addEventListener('keydown', function(e){
-      if(e.key==='Enter'||e.key===' '){ e.preventDefault(); b.click(); }
-    });
-  });
-
-  render();
-  // begin the silent, song-length-paced climb once the hero settles
-  if(!reduce){ setTimeout(run, 1400); } else { fill.style.width='0%'; }
-})();
-</script>
+<template id="st-idle" data-mods="ph-mods" data-heads="{&quot;loop&quot;: [&quot;mod&quot;, &quot;0:42–0:46&quot;], &quot;speed&quot;: [&quot;mod&quot;, &quot;100%&quot;], &quot;pitch&quot;: [&quot;mod&quot;, &quot;0 st&quot;], &quot;met&quot;: [&quot;mod&quot;, &quot;120 BPM&quot;], &quot;session&quot;: [&quot;mod&quot;, &quot;0 saved&quot;]}"><div class="ph-ann" id="ann" data-ink="8932" aria-label="System status"><span class="lamp" data-sys="loop"><i></i>LOOP</span><span class="lamp" data-sys="ladder"><i></i>LADDER</span><span class="lamp" data-sys="met"><i></i>METRO</span><span class="lamp" data-sys="hd"><i></i>HD</span></div><footer class="ph-ft" data-ink="16851"><button type="button" class="hdk" id="hdKey" aria-label="HD Slow Mode" aria-pressed="false" title="HD Slow Mode: cleaner audio at slow speeds"><span class="hdk-glow"></span><span class="hdk-cap" data-ink="317773"><b>HD</b><i></i><s>SLOW</s></span><span class="ping" id="hdPing"></span></button><div class="ph-util"><button type="button" class="ico" id="setBtn" data-ink="222745" aria-label="Settings" aria-expanded="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="8" cy="8" r="5.6" stroke-width="2.3" stroke-dasharray="2 2.4"></circle><circle cx="8" cy="8" r="4" stroke-width="1.5"></circle><circle cx="8" cy="8" r="1.5" stroke-width="1.3"></circle></svg></button><button type="button" class="ico faq" id="faqBtn" data-ink="230664" aria-label="Help and FAQ" aria-controls="faqPage" aria-expanded="false">?</button></div></footer><article class="mod" data-mod="ladder" data-sec-key="speedLadder" data-open="true"><button type="button" class="mod-hd" aria-expanded="true" aria-controls="ph-b-speedLadder"><span class="mod-ttl">SPEED LADDER</span><span class="mod-pro" data-protag="" hidden="">PRO</span><span class="mod-ro" title="80→100%">80→100%</span><span class="mod-chev"></span></button><div class="mod-bdw"><div class="mod-bd" id="ph-b-speedLadder"><i class="mod-fx holo-emitter" aria-hidden="true"></i><div class="mod-in lockable" id="ldIn" data-mode="loop" data-run="idle"><div class="sg" role="tablist" aria-label="Ladder mode"><button type="button" role="tab" data-mode="loop" aria-selected="true">LOOP</button><button type="button" role="tab" data-mode="met" aria-selected="false">METRO</button></div><div class="ld-main"><div class="ld-tape" aria-hidden="true"><span class="rail l"></span><span class="rail r"></span><div class="rungs"><span class="rung cur"></span><span class="rung"></span><span class="rung"></span><span class="rung"></span><span class="rung tgt"></span></div><span class="tape-ptr" style="top: 119px;"></span><span class="tape-v top">100</span><span class="tape-v bot">80</span></div><div class="ld-read"><span class="cap">LADDER SPEED</span><div class="hero boxed lit" id="ldHero"><i class="hero-burst" aria-hidden="true"></i><span class="num">80</span><span class="unit">%</span></div><div class="ld-lap"><span class="pips"><i></i></span><span class="ld-flag won" hidden="" data-run="idle"></span><span class="ld-laptxt">1 lap per rung</span></div><span class="note ld-next">5 rungs to 100%</span></div></div><div class="ld-set"><div class="cell"><span class="cap">START</span><div class="stp"><button class="sq" type="button" data-adj="start:-1" data-ink="143555" aria-label="Lower start">−</button><output data-o="start">80%</output><button class="sq" type="button" data-adj="start:1" data-ink="151474" aria-label="Raise start">+</button></div></div><div class="cell"><span class="cap">TARGET</span><div class="stp"><button class="sq" type="button" data-adj="target:-1" data-ink="159393" aria-label="Lower target">−</button><output data-o="target">100%</output><button class="sq" type="button" data-adj="target:1" data-ink="167312" aria-label="Raise target">+</button></div></div><div class="cell"><span class="cap">STEP</span><div class="chips" data-mode="loop"><button type="button" data-step="1" data-ink="238583" aria-label="Step up by 1" aria-pressed="false">1</button><button type="button" data-step="2" data-ink="246502" aria-label="Step up by 2" aria-pressed="false">2</button><button type="button" data-step="3" data-ink="63003" aria-label="Step up by 3" aria-pressed="false">3</button><button type="button" data-step="5" data-ink="254421" aria-label="Step up by 5" aria-pressed="true">5</button><button type="button" data-step="10" data-ink="262340" aria-label="Step up by 10" aria-pressed="false">10</button></div></div><div class="cell"><span class="cap ld-lapscap">LAPS</span><div class="stp"><button class="sq" type="button" data-adj="laps:-1" data-ink="175231" aria-label="Fewer laps per rung">−</button><output data-o="laps">1</output><button class="sq" type="button" data-adj="laps:1" data-ink="183150" aria-label="More laps per rung">+</button></div></div></div><div class="ld-tag" hidden=""><label class="cap" for="ph-ld-tag">DRILL TAG</label><input class="ld-tagin" id="ph-ld-tag" type="text" maxlength="32" placeholder="e.g. 16ths warm-up" spellcheck="false" autocomplete="off" title="Names this metronome run in your stats"></div><div class="ld-act" id="ldAct" data-run="idle"><button class="btn prim wide" type="button" data-ld="start" data-ink="64365" title=""><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.6v8.8L10.2 6z" fill="currentColor"></path></svg>START LADDER</button></div><i class="mod-fx holo-beam" aria-hidden="true"></i><i class="mod-fx holo-veil" aria-hidden="true"></i><div class="lock" hidden=""><i class="lock-scan" aria-hidden="true"></i><div class="unlock-wrap"><button class="unlock" type="button" aria-label="Unlock PRO">UNLOCK</button><i class="unlock-pool" aria-hidden="true"></i></div><p class="lock-cap">Today’s free PRO time is used up. It comes back at midnight.</p></div></div></div></div></article></template>
+<template id="st-run-80" data-mods="ph-mods ytpc-looping ph-video-playing" data-heads="{&quot;loop&quot;: [&quot;mod live&quot;, &quot;0:42–0:46&quot;], &quot;speed&quot;: [&quot;mod live&quot;, &quot;80%&quot;], &quot;pitch&quot;: [&quot;mod&quot;, &quot;0 st&quot;], &quot;met&quot;: [&quot;mod&quot;, &quot;120 BPM&quot;], &quot;session&quot;: [&quot;mod&quot;, &quot;0 saved&quot;]}"><div class="ph-ann" id="ann" data-ink="8932" aria-label="System status"><span class="lamp on" data-sys="loop"><i></i>LOOP</span><span class="lamp on" data-sys="ladder"><i></i>LADDER</span><span class="lamp" data-sys="met"><i></i>METRO</span><span class="lamp" data-sys="hd"><i></i>HD</span></div><footer class="ph-ft" data-ink="16851"><button type="button" class="hdk" id="hdKey" aria-label="HD Slow Mode" aria-pressed="false" title="Stop the loop before changing HD Slow Mode."><span class="hdk-glow"></span><span class="hdk-cap" data-ink="317773"><b>HD</b><i></i><s>SLOW</s></span><span class="ping go" id="hdPing"></span></button><div class="ph-util"><button type="button" class="ico" id="setBtn" data-ink="222745" aria-label="Settings" aria-expanded="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="8" cy="8" r="5.6" stroke-width="2.3" stroke-dasharray="2 2.4"></circle><circle cx="8" cy="8" r="4" stroke-width="1.5"></circle><circle cx="8" cy="8" r="1.5" stroke-width="1.3"></circle></svg></button><button type="button" class="ico faq" id="faqBtn" data-ink="230664" aria-label="Help and FAQ" aria-controls="faqPage" aria-expanded="false">?</button></div></footer><article class="mod live" data-mod="ladder" data-sec-key="speedLadder" data-open="true"><button type="button" class="mod-hd" aria-expanded="true" aria-controls="ph-b-speedLadder"><span class="mod-ttl">SPEED LADDER</span><span class="mod-pro" data-protag="" hidden="">PRO</span><span class="mod-ro" title="80→100%">80→100%</span><span class="mod-chev"></span></button><div class="mod-bdw"><div class="mod-bd" id="ph-b-speedLadder"><i class="mod-fx holo-emitter" aria-hidden="true"></i><div class="mod-in lockable" id="ldIn" data-mode="loop" data-run="running"><div class="sg" role="tablist" aria-label="Ladder mode"><button type="button" role="tab" data-mode="loop" aria-selected="true">LOOP</button><button type="button" role="tab" data-mode="met" aria-selected="false">METRO</button></div><div class="ld-main"><div class="ld-tape engage" aria-hidden="true"><span class="rail l"></span><span class="rail r"></span><div class="rungs"><span class="rung cur" style="transition-delay: 0ms;"></span><span class="rung" style="transition-delay: 45ms;"></span><span class="rung" style="transition-delay: 90ms;"></span><span class="rung" style="transition-delay: 135ms;"></span><span class="rung tgt" style="transition-delay: 180ms;"></span></div><span class="tape-ptr" style="top: 119px;"></span><span class="tape-v top">100</span><span class="tape-v bot">80</span></div><div class="ld-read"><span class="cap">LADDER SPEED</span><div class="hero boxed lit bump burst" id="ldHero"><i class="hero-burst" aria-hidden="true"></i><span class="num">80</span><span class="unit">%</span></div><div class="ld-lap"><span class="pips"><i></i></span><span class="ld-flag won" hidden="" data-run="running"></span><span class="ld-laptxt">Lap 1 of 1</span></div><span class="note ld-next">Next rung 85%</span></div></div><div class="ld-set"><div class="cell"><span class="cap">START</span><div class="stp"><button class="sq" type="button" data-adj="start:-1" data-ink="143555" aria-label="Lower start" disabled="">−</button><output data-o="start">80%</output><button class="sq" type="button" data-adj="start:1" data-ink="151474" aria-label="Raise start" disabled="">+</button></div></div><div class="cell"><span class="cap">TARGET</span><div class="stp"><button class="sq" type="button" data-adj="target:-1" data-ink="159393" aria-label="Lower target" disabled="">−</button><output data-o="target">100%</output><button class="sq" type="button" data-adj="target:1" data-ink="167312" aria-label="Raise target" disabled="">+</button></div></div><div class="cell"><span class="cap">STEP</span><div class="chips" data-mode="loop"><button type="button" data-step="1" data-ink="238583" aria-label="Step up by 1" aria-pressed="false" disabled="">1</button><button type="button" data-step="2" data-ink="246502" aria-label="Step up by 2" aria-pressed="false" disabled="">2</button><button type="button" data-step="3" data-ink="63003" aria-label="Step up by 3" aria-pressed="false" disabled="">3</button><button type="button" data-step="5" data-ink="254421" aria-label="Step up by 5" aria-pressed="true" disabled="">5</button><button type="button" data-step="10" data-ink="262340" aria-label="Step up by 10" aria-pressed="false" disabled="">10</button></div></div><div class="cell"><span class="cap ld-lapscap">LAPS</span><div class="stp"><button class="sq" type="button" data-adj="laps:-1" data-ink="175231" aria-label="Fewer laps per rung" disabled="">−</button><output data-o="laps">1</output><button class="sq" type="button" data-adj="laps:1" data-ink="183150" aria-label="More laps per rung" disabled="">+</button></div></div></div><div class="ld-tag" hidden=""><label class="cap" for="ph-ld-tag">DRILL TAG</label><input class="ld-tagin" id="ph-ld-tag" type="text" maxlength="32" placeholder="e.g. 16ths warm-up" spellcheck="false" autocomplete="off" title="Saved with this run when it started" disabled=""></div><div class="ld-act split" id="ldAct" data-run="running"><button class="btn on" type="button" data-ld="hold" data-ink="64365"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 2h2.2v8H3zM6.8 2H9v8H6.8z" fill="currentColor"></path></svg>HOLD</button><button class="btn" type="button" data-ld="stop" data-ink="72284"><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2.5" y="2.5" width="7" height="7" rx="1" fill="currentColor"></rect></svg>STOP</button></div><i class="mod-fx holo-beam" aria-hidden="true"></i><i class="mod-fx holo-veil" aria-hidden="true"></i><div class="lock" hidden=""><i class="lock-scan" aria-hidden="true"></i><div class="unlock-wrap"><button class="unlock" type="button" aria-label="Unlock PRO">UNLOCK</button><i class="unlock-pool" aria-hidden="true"></i></div><p class="lock-cap">Today’s free PRO time is used up. It comes back at midnight.</p></div></div></div></div></article></template>
+<template id="st-run-85" data-mods="ph-mods ytpc-looping ph-video-playing" data-heads="{&quot;loop&quot;: [&quot;mod live&quot;, &quot;0:42–0:46&quot;], &quot;speed&quot;: [&quot;mod live&quot;, &quot;85%&quot;], &quot;pitch&quot;: [&quot;mod&quot;, &quot;0 st&quot;], &quot;met&quot;: [&quot;mod&quot;, &quot;120 BPM&quot;], &quot;session&quot;: [&quot;mod&quot;, &quot;0 saved&quot;]}"><div class="ph-ann" id="ann" data-ink="8932" aria-label="System status"><span class="lamp on" data-sys="loop"><i></i>LOOP</span><span class="lamp on" data-sys="ladder"><i></i>LADDER</span><span class="lamp" data-sys="met"><i></i>METRO</span><span class="lamp" data-sys="hd"><i></i>HD</span></div><footer class="ph-ft" data-ink="16851"><button type="button" class="hdk" id="hdKey" aria-label="HD Slow Mode" aria-pressed="false" title="Stop the loop before changing HD Slow Mode."><span class="hdk-glow"></span><span class="hdk-cap" data-ink="317773"><b>HD</b><i></i><s>SLOW</s></span><span class="ping go" id="hdPing"></span></button><div class="ph-util"><button type="button" class="ico" id="setBtn" data-ink="222745" aria-label="Settings" aria-expanded="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="8" cy="8" r="5.6" stroke-width="2.3" stroke-dasharray="2 2.4"></circle><circle cx="8" cy="8" r="4" stroke-width="1.5"></circle><circle cx="8" cy="8" r="1.5" stroke-width="1.3"></circle></svg></button><button type="button" class="ico faq" id="faqBtn" data-ink="230664" aria-label="Help and FAQ" aria-controls="faqPage" aria-expanded="false">?</button></div></footer><article class="mod live" data-mod="ladder" data-sec-key="speedLadder" data-open="true"><button type="button" class="mod-hd" aria-expanded="true" aria-controls="ph-b-speedLadder"><span class="mod-ttl">SPEED LADDER</span><span class="mod-pro" data-protag="" hidden="">PRO</span><span class="mod-ro" title="85→100%">85→100%</span><span class="mod-chev"></span></button><div class="mod-bdw"><div class="mod-bd" id="ph-b-speedLadder"><i class="mod-fx holo-emitter" aria-hidden="true"></i><div class="mod-in lockable" id="ldIn" data-mode="loop" data-run="running"><div class="sg" role="tablist" aria-label="Ladder mode"><button type="button" role="tab" data-mode="loop" aria-selected="true">LOOP</button><button type="button" role="tab" data-mode="met" aria-selected="false">METRO</button></div><div class="ld-main"><div class="ld-tape" aria-hidden="true"><span class="rail l"></span><span class="rail r"></span><div class="rungs"><span class="rung done"></span><span class="rung cur"></span><span class="rung"></span><span class="rung"></span><span class="rung tgt"></span></div><span class="tape-ptr" style="top: 92px;"></span><span class="tape-v top">100</span><span class="tape-v bot">80</span></div><div class="ld-read"><span class="cap">LADDER SPEED</span><div class="hero boxed lit bump burst" id="ldHero"><i class="hero-burst" aria-hidden="true"></i><span class="num">85</span><span class="unit">%</span></div><div class="ld-lap"><span class="pips"><i></i></span><span class="ld-flag won" hidden="" data-run="running"></span><span class="ld-laptxt">Lap 1 of 1</span></div><span class="note ld-next">Next rung 90%</span></div></div><div class="ld-set"><div class="cell"><span class="cap">START</span><div class="stp"><button class="sq" type="button" data-adj="start:-1" data-ink="143555" aria-label="Lower start" disabled="">−</button><output data-o="start">80%</output><button class="sq" type="button" data-adj="start:1" data-ink="151474" aria-label="Raise start" disabled="">+</button></div></div><div class="cell"><span class="cap">TARGET</span><div class="stp"><button class="sq" type="button" data-adj="target:-1" data-ink="159393" aria-label="Lower target" disabled="">−</button><output data-o="target">100%</output><button class="sq" type="button" data-adj="target:1" data-ink="167312" aria-label="Raise target" disabled="">+</button></div></div><div class="cell"><span class="cap">STEP</span><div class="chips" data-mode="loop"><button type="button" data-step="1" data-ink="238583" aria-label="Step up by 1" aria-pressed="false" disabled="">1</button><button type="button" data-step="2" data-ink="246502" aria-label="Step up by 2" aria-pressed="false" disabled="">2</button><button type="button" data-step="3" data-ink="63003" aria-label="Step up by 3" aria-pressed="false" disabled="">3</button><button type="button" data-step="5" data-ink="254421" aria-label="Step up by 5" aria-pressed="true" disabled="">5</button><button type="button" data-step="10" data-ink="262340" aria-label="Step up by 10" aria-pressed="false" disabled="">10</button></div></div><div class="cell"><span class="cap ld-lapscap">LAPS</span><div class="stp"><button class="sq" type="button" data-adj="laps:-1" data-ink="175231" aria-label="Fewer laps per rung" disabled="">−</button><output data-o="laps">1</output><button class="sq" type="button" data-adj="laps:1" data-ink="183150" aria-label="More laps per rung" disabled="">+</button></div></div></div><div class="ld-tag" hidden=""><label class="cap" for="ph-ld-tag">DRILL TAG</label><input class="ld-tagin" id="ph-ld-tag" type="text" maxlength="32" placeholder="e.g. 16ths warm-up" spellcheck="false" autocomplete="off" title="Saved with this run when it started" disabled=""></div><div class="ld-act split" id="ldAct" data-run="running"><button class="btn on" type="button" data-ld="hold" data-ink="64365"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 2h2.2v8H3zM6.8 2H9v8H6.8z" fill="currentColor"></path></svg>HOLD</button><button class="btn" type="button" data-ld="stop" data-ink="72284"><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2.5" y="2.5" width="7" height="7" rx="1" fill="currentColor"></rect></svg>STOP</button></div><i class="mod-fx holo-beam" aria-hidden="true"></i><i class="mod-fx holo-veil" aria-hidden="true"></i><div class="lock" hidden=""><i class="lock-scan" aria-hidden="true"></i><div class="unlock-wrap"><button class="unlock" type="button" aria-label="Unlock PRO">UNLOCK</button><i class="unlock-pool" aria-hidden="true"></i></div><p class="lock-cap">Today’s free PRO time is used up. It comes back at midnight.</p></div></div></div></div></article></template>
+<template id="st-run-90" data-mods="ph-mods ytpc-looping ph-video-playing" data-heads="{&quot;loop&quot;: [&quot;mod live&quot;, &quot;0:42–0:46&quot;], &quot;speed&quot;: [&quot;mod live&quot;, &quot;90%&quot;], &quot;pitch&quot;: [&quot;mod&quot;, &quot;0 st&quot;], &quot;met&quot;: [&quot;mod&quot;, &quot;120 BPM&quot;], &quot;session&quot;: [&quot;mod&quot;, &quot;0 saved&quot;]}"><div class="ph-ann" id="ann" data-ink="8932" aria-label="System status"><span class="lamp on" data-sys="loop"><i></i>LOOP</span><span class="lamp on" data-sys="ladder"><i></i>LADDER</span><span class="lamp" data-sys="met"><i></i>METRO</span><span class="lamp" data-sys="hd"><i></i>HD</span></div><footer class="ph-ft" data-ink="16851"><button type="button" class="hdk" id="hdKey" aria-label="HD Slow Mode" aria-pressed="false" title="Stop the loop before changing HD Slow Mode."><span class="hdk-glow"></span><span class="hdk-cap" data-ink="317773"><b>HD</b><i></i><s>SLOW</s></span><span class="ping go" id="hdPing"></span></button><div class="ph-util"><button type="button" class="ico" id="setBtn" data-ink="222745" aria-label="Settings" aria-expanded="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="8" cy="8" r="5.6" stroke-width="2.3" stroke-dasharray="2 2.4"></circle><circle cx="8" cy="8" r="4" stroke-width="1.5"></circle><circle cx="8" cy="8" r="1.5" stroke-width="1.3"></circle></svg></button><button type="button" class="ico faq" id="faqBtn" data-ink="230664" aria-label="Help and FAQ" aria-controls="faqPage" aria-expanded="false">?</button></div></footer><article class="mod live" data-mod="ladder" data-sec-key="speedLadder" data-open="true"><button type="button" class="mod-hd" aria-expanded="true" aria-controls="ph-b-speedLadder"><span class="mod-ttl">SPEED LADDER</span><span class="mod-pro" data-protag="" hidden="">PRO</span><span class="mod-ro" title="90→100%">90→100%</span><span class="mod-chev"></span></button><div class="mod-bdw"><div class="mod-bd" id="ph-b-speedLadder"><i class="mod-fx holo-emitter" aria-hidden="true"></i><div class="mod-in lockable" id="ldIn" data-mode="loop" data-run="running"><div class="sg" role="tablist" aria-label="Ladder mode"><button type="button" role="tab" data-mode="loop" aria-selected="true">LOOP</button><button type="button" role="tab" data-mode="met" aria-selected="false">METRO</button></div><div class="ld-main"><div class="ld-tape" aria-hidden="true"><span class="rail l"></span><span class="rail r"></span><div class="rungs"><span class="rung done"></span><span class="rung done"></span><span class="rung cur"></span><span class="rung"></span><span class="rung tgt"></span></div><span class="tape-ptr" style="top: 65px;"></span><span class="tape-v top">100</span><span class="tape-v bot">80</span></div><div class="ld-read"><span class="cap">LADDER SPEED</span><div class="hero boxed lit bump burst" id="ldHero"><i class="hero-burst" aria-hidden="true"></i><span class="num">90</span><span class="unit">%</span></div><div class="ld-lap"><span class="pips"><i></i></span><span class="ld-flag won" hidden="" data-run="running"></span><span class="ld-laptxt">Lap 1 of 1</span></div><span class="note ld-next">Next rung 95%</span></div></div><div class="ld-set"><div class="cell"><span class="cap">START</span><div class="stp"><button class="sq" type="button" data-adj="start:-1" data-ink="143555" aria-label="Lower start" disabled="">−</button><output data-o="start">80%</output><button class="sq" type="button" data-adj="start:1" data-ink="151474" aria-label="Raise start" disabled="">+</button></div></div><div class="cell"><span class="cap">TARGET</span><div class="stp"><button class="sq" type="button" data-adj="target:-1" data-ink="159393" aria-label="Lower target" disabled="">−</button><output data-o="target">100%</output><button class="sq" type="button" data-adj="target:1" data-ink="167312" aria-label="Raise target" disabled="">+</button></div></div><div class="cell"><span class="cap">STEP</span><div class="chips" data-mode="loop"><button type="button" data-step="1" data-ink="238583" aria-label="Step up by 1" aria-pressed="false" disabled="">1</button><button type="button" data-step="2" data-ink="246502" aria-label="Step up by 2" aria-pressed="false" disabled="">2</button><button type="button" data-step="3" data-ink="63003" aria-label="Step up by 3" aria-pressed="false" disabled="">3</button><button type="button" data-step="5" data-ink="254421" aria-label="Step up by 5" aria-pressed="true" disabled="">5</button><button type="button" data-step="10" data-ink="262340" aria-label="Step up by 10" aria-pressed="false" disabled="">10</button></div></div><div class="cell"><span class="cap ld-lapscap">LAPS</span><div class="stp"><button class="sq" type="button" data-adj="laps:-1" data-ink="175231" aria-label="Fewer laps per rung" disabled="">−</button><output data-o="laps">1</output><button class="sq" type="button" data-adj="laps:1" data-ink="183150" aria-label="More laps per rung" disabled="">+</button></div></div></div><div class="ld-tag" hidden=""><label class="cap" for="ph-ld-tag">DRILL TAG</label><input class="ld-tagin" id="ph-ld-tag" type="text" maxlength="32" placeholder="e.g. 16ths warm-up" spellcheck="false" autocomplete="off" title="Saved with this run when it started" disabled=""></div><div class="ld-act split" id="ldAct" data-run="running"><button class="btn on" type="button" data-ld="hold" data-ink="64365"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 2h2.2v8H3zM6.8 2H9v8H6.8z" fill="currentColor"></path></svg>HOLD</button><button class="btn" type="button" data-ld="stop" data-ink="72284"><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2.5" y="2.5" width="7" height="7" rx="1" fill="currentColor"></rect></svg>STOP</button></div><i class="mod-fx holo-beam" aria-hidden="true"></i><i class="mod-fx holo-veil" aria-hidden="true"></i><div class="lock" hidden=""><i class="lock-scan" aria-hidden="true"></i><div class="unlock-wrap"><button class="unlock" type="button" aria-label="Unlock PRO">UNLOCK</button><i class="unlock-pool" aria-hidden="true"></i></div><p class="lock-cap">Today’s free PRO time is used up. It comes back at midnight.</p></div></div></div></div></article></template>
+<template id="st-run-95" data-mods="ph-mods ytpc-looping ph-video-playing" data-heads="{&quot;loop&quot;: [&quot;mod live&quot;, &quot;0:42–0:46&quot;], &quot;speed&quot;: [&quot;mod live&quot;, &quot;95%&quot;], &quot;pitch&quot;: [&quot;mod&quot;, &quot;0 st&quot;], &quot;met&quot;: [&quot;mod&quot;, &quot;120 BPM&quot;], &quot;session&quot;: [&quot;mod&quot;, &quot;0 saved&quot;]}"><div class="ph-ann" id="ann" data-ink="8932" aria-label="System status"><span class="lamp on" data-sys="loop"><i></i>LOOP</span><span class="lamp on" data-sys="ladder"><i></i>LADDER</span><span class="lamp" data-sys="met"><i></i>METRO</span><span class="lamp" data-sys="hd"><i></i>HD</span></div><footer class="ph-ft" data-ink="16851"><button type="button" class="hdk" id="hdKey" aria-label="HD Slow Mode" aria-pressed="false" title="Stop the loop before changing HD Slow Mode."><span class="hdk-glow"></span><span class="hdk-cap" data-ink="317773"><b>HD</b><i></i><s>SLOW</s></span><span class="ping go" id="hdPing"></span></button><div class="ph-util"><button type="button" class="ico" id="setBtn" data-ink="222745" aria-label="Settings" aria-expanded="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="8" cy="8" r="5.6" stroke-width="2.3" stroke-dasharray="2 2.4"></circle><circle cx="8" cy="8" r="4" stroke-width="1.5"></circle><circle cx="8" cy="8" r="1.5" stroke-width="1.3"></circle></svg></button><button type="button" class="ico faq" id="faqBtn" data-ink="230664" aria-label="Help and FAQ" aria-controls="faqPage" aria-expanded="false">?</button></div></footer><article class="mod live" data-mod="ladder" data-sec-key="speedLadder" data-open="true"><button type="button" class="mod-hd" aria-expanded="true" aria-controls="ph-b-speedLadder"><span class="mod-ttl">SPEED LADDER</span><span class="mod-pro" data-protag="" hidden="">PRO</span><span class="mod-ro" title="95→100%">95→100%</span><span class="mod-chev"></span></button><div class="mod-bdw"><div class="mod-bd" id="ph-b-speedLadder"><i class="mod-fx holo-emitter" aria-hidden="true"></i><div class="mod-in lockable" id="ldIn" data-mode="loop" data-run="running"><div class="sg" role="tablist" aria-label="Ladder mode"><button type="button" role="tab" data-mode="loop" aria-selected="true">LOOP</button><button type="button" role="tab" data-mode="met" aria-selected="false">METRO</button></div><div class="ld-main"><div class="ld-tape" aria-hidden="true"><span class="rail l"></span><span class="rail r"></span><div class="rungs"><span class="rung done"></span><span class="rung done"></span><span class="rung done"></span><span class="rung cur"></span><span class="rung tgt"></span></div><span class="tape-ptr" style="top: 38px;"></span><span class="tape-v top">100</span><span class="tape-v bot">80</span></div><div class="ld-read"><span class="cap">LADDER SPEED</span><div class="hero boxed lit bump burst" id="ldHero"><i class="hero-burst" aria-hidden="true"></i><span class="num">95</span><span class="unit">%</span></div><div class="ld-lap"><span class="pips"><i></i></span><span class="ld-flag won" data-run="running" hidden=""></span><span class="ld-laptxt">Lap 1 of 1</span></div><span class="note ld-next">Next rung 100%</span></div></div><div class="ld-set"><div class="cell"><span class="cap">START</span><div class="stp"><button class="sq" type="button" data-adj="start:-1" data-ink="143555" aria-label="Lower start" disabled="">−</button><output data-o="start">80%</output><button class="sq" type="button" data-adj="start:1" data-ink="151474" aria-label="Raise start" disabled="">+</button></div></div><div class="cell"><span class="cap">TARGET</span><div class="stp"><button class="sq" type="button" data-adj="target:-1" data-ink="159393" aria-label="Lower target" disabled="">−</button><output data-o="target">100%</output><button class="sq" type="button" data-adj="target:1" data-ink="167312" aria-label="Raise target" disabled="">+</button></div></div><div class="cell"><span class="cap">STEP</span><div class="chips" data-mode="loop"><button type="button" data-step="1" data-ink="238583" aria-label="Step up by 1" aria-pressed="false" disabled="">1</button><button type="button" data-step="2" data-ink="246502" aria-label="Step up by 2" aria-pressed="false" disabled="">2</button><button type="button" data-step="3" data-ink="63003" aria-label="Step up by 3" aria-pressed="false" disabled="">3</button><button type="button" data-step="5" data-ink="254421" aria-label="Step up by 5" aria-pressed="true" disabled="">5</button><button type="button" data-step="10" data-ink="262340" aria-label="Step up by 10" aria-pressed="false" disabled="">10</button></div></div><div class="cell"><span class="cap ld-lapscap">LAPS</span><div class="stp"><button class="sq" type="button" data-adj="laps:-1" data-ink="175231" aria-label="Fewer laps per rung" disabled="">−</button><output data-o="laps">1</output><button class="sq" type="button" data-adj="laps:1" data-ink="183150" aria-label="More laps per rung" disabled="">+</button></div></div></div><div class="ld-tag" hidden=""><label class="cap" for="ph-ld-tag">DRILL TAG</label><input class="ld-tagin" id="ph-ld-tag" type="text" maxlength="32" placeholder="e.g. 16ths warm-up" spellcheck="false" autocomplete="off" title="Saved with this run when it started" disabled=""></div><div class="ld-act split" id="ldAct" data-run="running"><button class="btn on" type="button" data-ld="hold" data-ink="64365"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 2h2.2v8H3zM6.8 2H9v8H6.8z" fill="currentColor"></path></svg>HOLD</button><button class="btn" type="button" data-ld="stop" data-ink="72284"><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2.5" y="2.5" width="7" height="7" rx="1" fill="currentColor"></rect></svg>STOP</button></div><i class="mod-fx holo-beam" aria-hidden="true"></i><i class="mod-fx holo-veil" aria-hidden="true"></i><div class="lock" hidden=""><i class="lock-scan" aria-hidden="true"></i><div class="unlock-wrap"><button class="unlock" type="button" aria-label="Unlock PRO">UNLOCK</button><i class="unlock-pool" aria-hidden="true"></i></div><p class="lock-cap">Today’s free PRO time is used up. It comes back at midnight.</p></div></div></div></div></article></template>
+<template id="st-end-reached" data-mods="ph-mods ytpc-looping ph-video-playing" data-heads="{&quot;loop&quot;: [&quot;mod live&quot;, &quot;0:42–0:46&quot;], &quot;speed&quot;: [&quot;mod live&quot;, &quot;100%&quot;], &quot;pitch&quot;: [&quot;mod&quot;, &quot;0 st&quot;], &quot;met&quot;: [&quot;mod&quot;, &quot;120 BPM&quot;], &quot;session&quot;: [&quot;mod&quot;, &quot;0 saved&quot;]}"><div class="ph-ann" id="ann" data-ink="8932" aria-label="System status"><span class="lamp on" data-sys="loop"><i></i>LOOP</span><span class="lamp done" data-sys="ladder"><i></i>LADDER</span><span class="lamp" data-sys="met"><i></i>METRO</span><span class="lamp" data-sys="hd"><i></i>HD</span></div><footer class="ph-ft" data-ink="16851"><button type="button" class="hdk" id="hdKey" aria-label="HD Slow Mode" aria-pressed="false" title="Stop the loop before changing HD Slow Mode."><span class="hdk-glow"></span><span class="hdk-cap" data-ink="317773"><b>HD</b><i></i><s>SLOW</s></span><span class="ping go" id="hdPing"></span></button><div class="ph-util"><button type="button" class="ico" id="setBtn" data-ink="222745" aria-label="Settings" aria-expanded="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="8" cy="8" r="5.6" stroke-width="2.3" stroke-dasharray="2 2.4"></circle><circle cx="8" cy="8" r="4" stroke-width="1.5"></circle><circle cx="8" cy="8" r="1.5" stroke-width="1.3"></circle></svg></button><button type="button" class="ico faq" id="faqBtn" data-ink="230664" aria-label="Help and FAQ" aria-controls="faqPage" aria-expanded="false">?</button></div></footer><article class="mod live done" data-mod="ladder" data-sec-key="speedLadder" data-open="true"><button type="button" class="mod-hd" aria-expanded="true" aria-controls="ph-b-speedLadder"><span class="mod-ttl">SPEED LADDER</span><span class="mod-pro" data-protag="" hidden="">PRO</span><span class="mod-ro" title="REACHED 100%">REACHED 100%</span><span class="mod-chev"></span></button><div class="mod-bdw"><div class="mod-bd" id="ph-b-speedLadder"><i class="mod-fx holo-emitter" aria-hidden="true"></i><div class="mod-in lockable" id="ldIn" data-mode="loop" data-run="reached"><div class="sg" role="tablist" aria-label="Ladder mode"><button type="button" role="tab" data-mode="loop" aria-selected="true">LOOP</button><button type="button" role="tab" data-mode="met" aria-selected="false">METRO</button></div><div class="ld-main"><div class="ld-tape win" aria-hidden="true"><span class="rail l"></span><span class="rail r"></span><div class="rungs"><span class="rung done" style="animation-delay: 0ms;"></span><span class="rung done" style="animation-delay: 40ms;"></span><span class="rung done" style="animation-delay: 80ms;"></span><span class="rung done" style="animation-delay: 120ms;"></span><span class="rung tgt cur" style="animation-delay: 160ms;"></span></div><span class="tape-ptr" style="top: 11px;"></span><span class="tape-v top">100</span><span class="tape-v bot">80</span></div><div class="ld-read"><span class="cap">LADDER SPEED</span><div class="hero boxed lit bump burst" id="ldHero"><i class="hero-burst" aria-hidden="true"></i><span class="num">100</span><span class="unit">%</span></div><div class="ld-lap"><span class="pips" hidden=""><i class="on"></i></span><span class="ld-flag won stamp" data-run="reached"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.2 5.4l1.5-1.5 1.6 1.6L7.6 2.2l1.5 1.5-4.8 4.8z"></path></svg>TARGET REACHED</span><span class="ld-laptxt"></span></div><span class="note ld-next">5 rungs, 80% to 100%.</span></div></div><div class="ld-set"><div class="cell"><span class="cap">START</span><div class="stp"><button class="sq" type="button" data-adj="start:-1" data-ink="143555" aria-label="Lower start" disabled="">−</button><output data-o="start">80%</output><button class="sq" type="button" data-adj="start:1" data-ink="151474" aria-label="Raise start" disabled="">+</button></div></div><div class="cell"><span class="cap">TARGET</span><div class="stp"><button class="sq" type="button" data-adj="target:-1" data-ink="159393" aria-label="Lower target" disabled="">−</button><output data-o="target">100%</output><button class="sq" type="button" data-adj="target:1" data-ink="167312" aria-label="Raise target" disabled="">+</button></div></div><div class="cell"><span class="cap">STEP</span><div class="chips" data-mode="loop"><button type="button" data-step="1" data-ink="238583" aria-label="Step up by 1" aria-pressed="false" disabled="">1</button><button type="button" data-step="2" data-ink="246502" aria-label="Step up by 2" aria-pressed="false" disabled="">2</button><button type="button" data-step="3" data-ink="63003" aria-label="Step up by 3" aria-pressed="false" disabled="">3</button><button type="button" data-step="5" data-ink="254421" aria-label="Step up by 5" aria-pressed="true" disabled="">5</button><button type="button" data-step="10" data-ink="262340" aria-label="Step up by 10" aria-pressed="false" disabled="">10</button></div></div><div class="cell"><span class="cap ld-lapscap">LAPS</span><div class="stp"><button class="sq" type="button" data-adj="laps:-1" data-ink="175231" aria-label="Fewer laps per rung" disabled="">−</button><output data-o="laps">1</output><button class="sq" type="button" data-adj="laps:1" data-ink="183150" aria-label="More laps per rung" disabled="">+</button></div></div></div><div class="ld-tag" hidden=""><label class="cap" for="ph-ld-tag">DRILL TAG</label><input class="ld-tagin" id="ph-ld-tag" type="text" maxlength="32" placeholder="e.g. 16ths warm-up" spellcheck="false" autocomplete="off" title="Saved with this run when it started" disabled=""></div><div class="ld-act split" id="ldAct" data-run="reached"><button class="btn prim" type="button" data-ld="again" data-ink="64365" title=""><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.6v8.8L10.2 6z" fill="currentColor"></path></svg>RUN AGAIN</button><button class="btn" type="button" data-ld="stop" data-ink="72284"><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2.5" y="2.5" width="7" height="7" rx="1" fill="currentColor"></rect></svg>STOP</button></div><i class="mod-fx holo-beam" aria-hidden="true"></i><i class="mod-fx holo-veil" aria-hidden="true"></i><div class="lock" hidden=""><i class="lock-scan" aria-hidden="true"></i><div class="unlock-wrap"><button class="unlock" type="button" aria-label="Unlock PRO">UNLOCK</button><i class="unlock-pool" aria-hidden="true"></i></div><p class="lock-cap">Today’s free PRO time is used up. It comes back at midnight.</p></div></div></div></div></article></template>
+<script>window.PH_SITE = {"mock": false, "video": null, "riff": {"loop": 4.11161, "bars": [0.88, 0.781, 0.69, 0.818, 0.781, 0.784, 0.922, 0.678, 0.667, 0.886, 0.712, 0.838, 0.875, 0.623, 0.711, 0.824, 0.757, 0.777, 0.985, 0.824, 0.822, 0.837, 0.787, 0.806, 0.824, 0.79, 0.796, 1.0, 0.816, 0.811, 0.777, 0.773, 0.755, 0.8, 0.742, 0.733, 0.997, 0.85, 0.855, 0.842, 0.8, 0.788, 0.837, 0.762, 0.801, 0.819, 0.772, 0.795, 0.826, 0.758, 0.807, 0.785, 0.737, 0.786, 0.967, 0.825, 0.779, 0.794, 0.821, 0.844, 0.784, 0.785, 0.776, 0.986, 0.785, 0.785, 0.781, 0.778, 0.797, 0.826, 0.779, 0.798], "rungs": {"80": 5.13951, "85": 4.83719, "90": 4.56846, "95": 4.32801, "100": 4.11161}}};</script>
+<script src="js/ink.js"></script>
+<script src="js/art-meta.js"></script>
+<script src="js/art.js"></script>
+<script src="js/space.js"></script>
+<script src="js/stars.js"></script>
+<script src="js/site.js"></script>
 </body>
 </html>
